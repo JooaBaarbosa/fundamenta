@@ -58,4 +58,11 @@ class LLMClient(Protocol):
 
 
 class RecusaModelo(Exception):
-    """O modelo recusou a requisição (stop_reason == "refusal")."""
+    """O modelo recusou a requisição (stop_reason == "refusal").
+
+    `uso` traz os tokens da chamada recusada, que também são cobrados.
+    """
+
+    def __init__(self, mensagem: str, uso: UsoTokens | None = None) -> None:
+        super().__init__(mensagem)
+        self.uso = uso

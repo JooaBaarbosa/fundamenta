@@ -39,12 +39,6 @@ def montar_parametros(req: RequisicaoLLM) -> dict[str, Any]:
 
 def resposta_de_mensagem(msg: Any) -> RespostaLLM:
     """Converte a mensagem final do SDK em `RespostaLLM`."""
-    if msg.stop_reason == "refusal":
-        raise RecusaModelo("O modelo recusou a requisição.")
-    texto = "".join(b.text for b in msg.content if b.type == "text")
-    chamadas = [
-        ChamadaFerramenta(b.id, b.name, dict(b.input)) for b in msg.content if b.type == "tool_use"
-    ]
     u = msg.usage
     uso = UsoTokens(
         entrada=u.input_tokens or 0,
@@ -52,6 +46,12 @@ def resposta_de_mensagem(msg: Any) -> RespostaLLM:
         cache_leitura=getattr(u, "cache_read_input_tokens", None) or 0,
         cache_escrita=getattr(u, "cache_creation_input_tokens", None) or 0,
     )
+    if msg.stop_reason == "refusal":
+        raise RecusaModelo("O modelo recusou a requisição.", uso=uso)
+    texto = "".join(b.text for b in msg.content if b.type == "text")
+    chamadas = [
+        ChamadaFerramenta(b.id, b.name, dict(b.input)) for b in msg.content if b.type == "tool_use"
+    ]
     return RespostaLLM(
         texto=texto,
         chamadas=chamadas,

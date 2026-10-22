@@ -132,7 +132,12 @@ def test_resposta_de_mensagem_mapeia_tudo():
     assert r.conteudo_bruto == blocos
 
 
-def test_resposta_de_mensagem_recusa():
-    msg = _msg("refusal", [], {"input_tokens": 1, "output_tokens": 0})
-    with pytest.raises(RecusaModelo):
+def test_resposta_de_mensagem_recusa_leva_o_uso():
+    msg = _msg("refusal", [], {"input_tokens": 12, "output_tokens": 3})
+    with pytest.raises(RecusaModelo) as exc:
         resposta_de_mensagem(msg)
+    assert exc.value.uso == UsoTokens(12, 3, 0, 0)
+
+
+def test_recusa_sem_uso():
+    assert RecusaModelo("x").uso is None
