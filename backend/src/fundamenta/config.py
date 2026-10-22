@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -24,6 +25,8 @@ class Settings(BaseSettings):
 
     max_rodadas_agente: int = 8
     max_chars_mensagem: int = 20000
+
+    static_dir: Path = Path("static")
 
 
 @lru_cache

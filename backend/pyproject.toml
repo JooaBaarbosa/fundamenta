@@ -17,6 +17,7 @@ dependencies = [
     "anthropic",
     "sentence-transformers",
     "tqdm",
+    "email-validator>=2.3.0",
 ]
 
 [project.scripts]
@@ -43,6 +44,9 @@ target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends"]
 
 [tool.pyright]
 typeCheckingMode = "basic"
