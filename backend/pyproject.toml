@@ -48,6 +48,7 @@ select = ["E", "F", "I", "UP", "B"]
 typeCheckingMode = "basic"
 include = ["src", "tests"]
 pythonVersion = "3.14"
+extraPaths = ["tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
