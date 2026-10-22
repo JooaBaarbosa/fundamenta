@@ -109,6 +109,7 @@ class _Execucao:
         self._apos = apos_chamar
         self._texto = ""  # texto emitido ao usuário (modo pergunta), somando todas as rodadas
         self._trechos: dict[int, TrechoRecuperado] = {}
+        self._redigindo_emitido = False
 
     def rodar(self, max_rodadas: int) -> ResultadoAgente:
         for rodada in range(max_rodadas):
@@ -125,8 +126,10 @@ class _Execucao:
         return self._concluir(self._chamar(permitir_ferramentas=False))
 
     def _status_redigindo(self) -> None:
-        # no modo caso, toda chamada após resultados de busca pode ser a que redige o JSON
-        if self._caso:
+        # modo caso, uma vez por execução: antes da 1ª chamada após resultados de busca
+        # (ou, se ainda não emitido, antes da chamada final no limite ou da retentativa do JSON)
+        if self._caso and not self._redigindo_emitido:
+            self._redigindo_emitido = True
             self._emitir("status", {"texto": STATUS_REDIGINDO})
 
     def _chamar(self, *, permitir_ferramentas: bool) -> RespostaLLM:

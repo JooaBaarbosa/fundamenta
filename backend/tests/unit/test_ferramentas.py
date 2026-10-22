@@ -1,6 +1,7 @@
-from _acervo_falso import URN_CPC, AcervoFalso, trecho
+import pytest
+from _acervo_falso import URN_CDC, URN_CPC, AcervoFalso, trecho
 
-from fundamenta.agent.ferramentas import DEFINICOES, ExecutorFerramentas
+from fundamenta.agent.ferramentas import DEFINICOES, ExecutorFerramentas, resolver_norma
 from fundamenta.llm.tipos import ChamadaFerramenta
 
 NENHUM = "Nenhum resultado no acervo para esta busca."
@@ -49,6 +50,53 @@ def test_norma_resolvida_por_apelido():
     assert acervo.buscas[0]["norma_urn"] == URN_CPC
 
 
+@pytest.mark.parametrize(
+    ("norma", "urn"),
+    [
+        ("CPC", URN_CPC),
+        ("Lei 8.078/1990", URN_CDC),
+        ("Lei nº 8.078, de 1990", URN_CDC),
+        ("lei 8078/90", URN_CDC),
+        ("o CPC", URN_CPC),
+        (f" {URN_CDC} ", URN_CDC),
+        ("urn:lex:br:federal:lei:2000-01-01;1", None),
+        ("Lei 9.999/2001", None),
+        ("Código Inexistente", None),
+    ],
+)
+def test_resolver_norma(norma: str, urn: str | None):
+    assert resolver_norma(AcervoFalso([]), norma) == urn
+
+
+def test_norma_por_numero_de_lei():
+    acervo = AcervoFalso([trecho(1, norma_urn=URN_CDC)])
+    _, trechos, erro = _chamar(
+        acervo, "buscar_legislacao", {"consulta": "vício", "norma": "Lei 8.078/1990"}
+    )
+    assert not erro and [t.id for t in trechos] == [1]
+    assert acervo.buscas[0]["norma_urn"] == URN_CDC
+
+
+def test_norma_nao_reconhecida_e_erro_com_orientacao():
+    acervo = AcervoFalso([trecho(1)])
+    for nome, entrada in [
+        ("buscar_legislacao", {"consulta": "prazo", "norma": "Lei 9.999/2001"}),
+        ("ler_artigo", {"norma": "Lei 9.999/2001", "artigo": "1"}),
+    ]:
+        texto, trechos, erro = _chamar(acervo, nome, entrada)
+        assert erro and trechos == []
+        assert "Norma não reconhecida: 'Lei 9.999/2001'" in texto
+        assert "null para buscar em todo o acervo" in texto
+    assert acervo.buscas == [] and acervo.leituras == []
+
+
+def test_ler_artigo_por_numero_de_lei_usa_urn():
+    acervo = AcervoFalso([trecho(12, norma_urn=URN_CDC)])
+    _, trechos, erro = _chamar(acervo, "ler_artigo", {"norma": "Lei 8078/90", "artigo": "12"})
+    assert not erro and [t.id for t in trechos] == [12]
+    assert acervo.leituras == [(URN_CDC, "12")]
+
+
 def test_jurisprudencia_com_tribunal():
     sumula = trecho(
         9, "Súmula 244.", tipo_fonte="jurisprudencia", tribunal="TST", caminho="TST > Súmula 244"
@@ -66,6 +114,7 @@ def test_ler_artigo_texto_integral():
     acervo = AcervoFalso([trecho(335, "b" * 3000)])
     texto, trechos, erro = _chamar(acervo, "ler_artigo", {"norma": "CPC", "artigo": "335"})
     assert not erro and [t.id for t in trechos] == [335]
+    assert acervo.leituras == [("CPC", "335")]  # apelido segue como veio (segmento)
     assert texto == "[T335] CPC > Art. 335 (vigente)\n" + "b" * 3000
 
 
