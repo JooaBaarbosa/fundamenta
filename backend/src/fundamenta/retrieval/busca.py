@@ -169,10 +169,9 @@ class Acervo:
 
     # --- leitura ---
 
-    def urn_da_norma(self, norma: str) -> str:
-        """URN de um apelido ("CPC", "Lei 8.078/1990"...); outro texto é tratado como URN."""
-        ref = self._apelidos.get(normalizar_nome(norma))
-        return ref.urn if ref is not None else norma.strip()
+    @property
+    def apelidos(self) -> Mapping[str, RefNorma]:
+        return self._apelidos
 
     def ler_artigo(self, norma: str, artigo: str) -> TrechoRecuperado | None:
         ref = self._apelidos.get(normalizar_nome(norma))

@@ -1,7 +1,10 @@
 """Ferramentas do agente: definições (strict) e execução sobre o acervo."""
 
+from collections.abc import Mapping
 from typing import Protocol
 
+from fundamenta.apelidos import RefNorma, normalizar_nome
+from fundamenta.citations.extrator import RefLei, extrair_citacoes
 from fundamenta.llm.tipos import ChamadaFerramenta
 from fundamenta.retrieval.tipos import TipoFonte, TrechoRecuperado
 
@@ -89,7 +92,12 @@ DEFINICOES: list[dict] = [
 class AcervoConsultavel(Protocol):
     """Parte do `Acervo` usada pelas ferramentas."""
 
-    def urn_da_norma(self, norma: str) -> str: ...
+    @property
+    def apelidos(self) -> Mapping[str, RefNorma]: ...
+
+    def existe_norma(self, urn: str) -> bool: ...
+
+    def urn_por_numero(self, ref: RefLei) -> str | None: ...
 
     def buscar(
         self,
@@ -123,6 +131,30 @@ def _texto_opcional(entrada: dict, campo: str) -> str | None:
     return valor.strip() or None
 
 
+def resolver_norma(acervo: AcervoConsultavel, norma: str) -> str | None:
+    """URN existente no acervo para `norma`, ou None.
+
+    Ordem: tabela de apelidos; URN explícita (`urn:`/`jur:`); citação no texto
+    ("Lei nº 13.105/2015", "Lei 8078/90", "o CPC") via extrator.
+    """
+    texto = norma.strip()
+    ref = acervo.apelidos.get(normalizar_nome(texto))
+    if ref is not None:
+        urn: str | None = ref.urn
+    elif texto.lower().startswith(("urn:", "jur:")):
+        urn = texto
+    else:
+        urn = None
+        for citacao in extrair_citacoes(texto, acervo.apelidos):
+            if isinstance(citacao.norma, RefLei):
+                urn = acervo.urn_por_numero(citacao.norma)
+            elif citacao.norma is not None:
+                urn = citacao.norma.urn
+            if urn is not None:
+                break
+    return urn if urn is not None and acervo.existe_norma(urn) else None
+
+
 def _formatar(trecho: TrechoRecuperado, max_chars: int | None) -> str:
     vigencia = "REVOGADO" if trecho.revogado else "vigente"
     texto = trecho.texto if max_chars is None else trecho.texto[:max_chars]
@@ -147,7 +179,7 @@ class ExecutorFerramentas:
         if nome == "buscar_legislacao":
             consulta = _texto_obrigatorio(entrada, "consulta")
             norma = _texto_opcional(entrada, "norma")
-            urn = self._acervo.urn_da_norma(norma) if norma is not None else None
+            urn = self._urn(norma) if norma is not None else None
             achados = self._acervo.buscar(consulta, tipo_fonte="legislacao", norma_urn=urn)
             return achados, _MAX_CHARS_BUSCA
         if nome == "buscar_jurisprudencia":
@@ -160,7 +192,19 @@ class ExecutorFerramentas:
         if nome == "ler_artigo":
             norma = _texto_obrigatorio(entrada, "norma")
             artigo = _texto_obrigatorio(entrada, "artigo")
-            achado = self._acervo.ler_artigo(norma, artigo)
+            urn = self._urn(norma)
+            # apelido segue para o acervo como veio: preserva o segmento (ex.: ADCT)
+            apelido = normalizar_nome(norma) in self._acervo.apelidos
+            achado = self._acervo.ler_artigo(norma if apelido else urn, artigo)
             # leitura de um artigo devolve o texto integral (spec §7)
             return ([achado] if achado is not None else []), None
         raise _EntradaInvalida(f"ferramenta desconhecida: {nome}.")
+
+    def _urn(self, norma: str) -> str:
+        urn = resolver_norma(self._acervo, norma)
+        if urn is None:
+            raise _EntradaInvalida(
+                f"Norma não reconhecida: '{norma}'. Use um apelido (CPC, CLT, CF…), "
+                "'Lei 8.078/1990', uma URN, ou null para buscar em todo o acervo."
+            )
+        return urn

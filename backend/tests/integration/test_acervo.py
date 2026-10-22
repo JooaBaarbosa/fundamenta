@@ -6,6 +6,7 @@ from _db import truncar
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from fundamenta.agent.ferramentas import resolver_norma
 from fundamenta.apelidos import carregar_apelidos
 from fundamenta.citations.extrator import RefLei
 from fundamenta.embeddings import FakeEmbedder
@@ -122,7 +123,11 @@ def test_artigo_em_partes_nao_encolhe_resultado(acervo: Acervo):
     assert any(t.norma_urn == URN_LONGA for t in r)
 
 
-def test_urn_da_norma(acervo: Acervo):
-    assert acervo.urn_da_norma("código de processo civil") == URN_CPC
-    assert acervo.urn_da_norma("Lei 8.078/1990") == URN_CDC
-    assert acervo.urn_da_norma(f" {URN_LONGA} ") == URN_LONGA
+def test_resolver_norma_no_acervo_real(acervo: Acervo):
+    assert acervo.apelidos["cpc"].urn == URN_CPC
+    assert resolver_norma(acervo, "código de processo civil") == URN_CPC
+    assert resolver_norma(acervo, "Lei nº 13.105/2015") == URN_CPC
+    assert resolver_norma(acervo, "Lei 8078/90") == URN_CDC
+    assert resolver_norma(acervo, f" {URN_LONGA} ") == URN_LONGA
+    assert resolver_norma(acervo, "urn:lex:br:federal:lei:2000-01-01;1") is None
+    assert resolver_norma(acervo, "Lei 9.999/2001") is None

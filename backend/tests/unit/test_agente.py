@@ -178,13 +178,20 @@ def test_limite_de_rodadas():
     assert all(b["type"] == "tool_result" for b in fake.requisicoes[7].mensagens[-1]["content"])
 
 
+REDIGINDO = ("status", {"texto": "redigindo análise"})
+
+
 def test_caso_json_valido():
-    resultado, fake, reg = _rodar([_busca(), _final(json.dumps(ANALISE))], modo="caso")
+    roteiro = [_busca("a", id="c1"), _busca("b", id="c2"), _final(json.dumps(ANALISE))]
+    resultado, fake, reg = _rodar(roteiro, modo="caso")
     assert resultado.analise is not None
     assert resultado.analise["questoes_juridicas"][0]["questao"] == "Qual o prazo para contestar?"
     assert resultado.texto is None and not resultado.incompleto
     assert "delta" not in reg.tipos()
-    assert ("status", {"texto": "redigindo análise"}) in reg.eventos
+    # uma única vez, antes da 1ª chamada que segue resultados de busca
+    assert reg.eventos.count(REDIGINDO) == 1
+    assert reg.tipos() == ["status", "fonte", "status", "status"]
+    assert reg.eventos[2] == REDIGINDO
     assert all(r.sistema == SISTEMA_CASO for r in fake.requisicoes)
     assert all(r.esquema_saida == ESQUEMA_ANALISE for r in fake.requisicoes)
 
@@ -201,6 +208,19 @@ def test_caso_json_invalido_retenta_uma_vez():
     }
     assert retentativa.mensagens[-1]["role"] == "user"
     assert "JSON" in retentativa.mensagens[-1]["content"]
+    # sem buscas, o aviso sai antes da retentativa
+    assert reg.eventos == [REDIGINDO]
+
+    roteiro = [_busca(), _final("{quebrado"), _final(json.dumps(ANALISE))]
+    _, _, reg = _rodar(roteiro, modo="caso")
+    assert reg.eventos.count(REDIGINDO) == 1
+
+
+def test_caso_limite_emite_redigindo_uma_vez():
+    roteiro = [_busca(f"c{i}", id=f"c{i}") for i in range(8)] + [_final(json.dumps(ANALISE))]
+    resultado, fake, reg = _rodar(roteiro, modo="caso")
+    assert resultado.analise == ANALISE and len(fake.requisicoes) == 9
+    assert reg.eventos.count(REDIGINDO) == 1
 
     with pytest.raises(ErroAgente):
         _rodar([_final("{quebrado"), _final("[1, 2")], modo="caso")
