@@ -1,0 +1,43 @@
+# Tabela de apelidos de normas federais. URNs copiadas do campo `urn:` do acervo.
+
+- {nome: "CF", urn: "urn:lex:br:federal:constituicao:1988-10-05;1988", segmento: null, apelidos: ["CF", "CF/88", "CF/1988", "CRFB", "CRFB/88", "Constituição Federal", "Constituição da República", "Constituição"]}
+- {nome: "ADCT", urn: "urn:lex:br:federal:constituicao:1988-10-05;1988", segmento: "adct", apelidos: ["ADCT", "Ato das Disposições Constitucionais Transitórias"]}
+- {nome: "CC", urn: "urn:lex:br:federal:lei:2002-01-10;10406", segmento: null, apelidos: ["CC", "CC/2002", "Código Civil", "Código Civil de 2002", "Lei 10.406/2002"]}
+- {nome: "CPC", urn: "urn:lex:br:federal:lei:2015-03-16;13105", segmento: null, apelidos: ["CPC", "NCPC", "CPC/2015", "Código de Processo Civil", "Novo Código de Processo Civil", "Lei 13.105/2015"]}
+- {nome: "CP", urn: "urn:lex:br:federal:decreto.lei:1940-12-07;2848", segmento: null, apelidos: ["CP", "Código Penal", "Decreto-Lei 2.848/1940"]}
+- {nome: "CPP", urn: "urn:lex:br:federal:decreto.lei:1941-10-03;3689", segmento: null, apelidos: ["CPP", "Código de Processo Penal", "Decreto-Lei 3.689/1941"]}
+- {nome: "CLT", urn: "urn:lex:br:federal:decreto.lei:1943-05-01;5452", segmento: null, apelidos: ["CLT", "Consolidação das Leis do Trabalho", "Decreto-Lei 5.452/1943"]}
+- {nome: "CDC", urn: "urn:lex:br:federal:lei:1990-09-11;8078", segmento: null, apelidos: ["CDC", "Código de Defesa do Consumidor", "Código do Consumidor", "Lei 8.078/1990"]}
+- {nome: "CTN", urn: "urn:lex:br:federal:lei:1966-10-25;5172", segmento: null, apelidos: ["CTN", "Código Tributário Nacional", "Lei 5.172/1966"]}
+- {nome: "ECA", urn: "urn:lex:br:federal:lei:1990-07-13;8069", segmento: null, apelidos: ["ECA", "Estatuto da Criança e do Adolescente", "Lei 8.069/1990"]}
+- {nome: "Estatuto da Pessoa Idosa", urn: "urn:lex:br:federal:lei:2003-10-01;10741", segmento: null, apelidos: ["Estatuto da Pessoa Idosa", "Estatuto do Idoso", "Lei 10.741/2003"]}
+- {nome: "Lei de Locações", urn: "urn:lex:br:federal:lei:1991-10-18;8245", segmento: null, apelidos: ["Lei de Locações", "Lei do Inquilinato", "Lei de Locação", "Lei 8.245/1991"]}
+- {nome: "LINDB", urn: "urn:lex:br:federal:decreto.lei:1942-09-04;4657", segmento: null, apelidos: ["LINDB", "Lei de Introdução às Normas do Direito Brasileiro", "LICC", "Decreto-Lei 4.657/1942"]}
+- {nome: "Lei Maria da Penha", urn: "urn:lex:br:federal:lei:2006-08-07;11340", segmento: null, apelidos: ["Lei Maria da Penha", "Maria da Penha", "Lei 11.340/2006"]}
+- {nome: "LGPD", urn: "urn:lex:br:federal:lei:2018-08-14;13709", segmento: null, apelidos: ["LGPD", "Lei Geral de Proteção de Dados", "Lei Geral de Proteção de Dados Pessoais", "Lei 13.709/2018"]}
+- {nome: "Lei de Improbidade", urn: "urn:lex:br:federal:lei:1992-06-02;8429", segmento: null, apelidos: ["Lei de Improbidade", "Lei de Improbidade Administrativa", "LIA", "Lei 8.429/1992"]}
+- {nome: "Lei de Licitações", urn: "urn:lex:br:federal:lei:2021-04-01;14133", segmento: null, apelidos: ["Lei de Licitações", "Nova Lei de Licitações", "Lei de Licitações e Contratos", "Lei 14.133/2021"]}
+- {nome: "Lei de Execução Fiscal", urn: "urn:lex:br:federal:lei:1980-09-22;6830", segmento: null, apelidos: ["Lei de Execução Fiscal", "LEF", "Lei 6.830/1980"]}
+- {nome: "Lei de Execução Penal", urn: "urn:lex:br:federal:lei:1984-07-11;7210", segmento: null, apelidos: ["Lei de Execução Penal", "LEP", "Lei 7.210/1984"]}
+- {nome: "Lei de Drogas", urn: "urn:lex:br:federal:lei:2006-08-23;11343", segmento: null, apelidos: ["Lei de Drogas", "Lei Antidrogas", "Lei 11.343/2006"]}
+- {nome: "Lei dos Juizados Especiais", urn: "urn:lex:br:federal:lei:1995-09-26;9099", segmento: null, apelidos: ["Lei dos Juizados Especiais", "Lei dos Juizados", "Lei dos Juizados Especiais Cíveis e Criminais", "Lei 9.099/1995"]}
+- {nome: "Lei dos Juizados Federais", urn: "urn:lex:br:federal:lei:2001-07-12;10259", segmento: null, apelidos: ["Lei dos Juizados Federais", "Lei dos Juizados Especiais Federais", "Lei 10.259/2001"]}
+- {nome: "Lei do Mandado de Segurança", urn: "urn:lex:br:federal:lei:2009-08-07;12016", segmento: null, apelidos: ["Lei do Mandado de Segurança", "Lei do Mandado de Segurança Individual e Coletivo", "Lei 12.016/2009"]}
+- {nome: "Lei de Falências", urn: "urn:lex:br:federal:lei:2005-02-09;11101", segmento: null, apelidos: ["Lei de Falências", "Lei de Recuperação Judicial e Falência", "Lei de Recuperação de Empresas", "LRF", "Lei 11.101/2005"]}
+- {nome: "Lei das S.A.", urn: "urn:lex:br:federal:lei:1976-12-15;6404", segmento: null, apelidos: ["Lei das S.A.", "Lei das SA", "Lei das Sociedades por Ações", "Lei das Sociedades Anônimas", "Lei 6.404/1976"]}
+- {nome: "Estatuto da OAB", urn: "urn:lex:br:federal:lei:1994-07-04;8906", segmento: null, apelidos: ["Estatuto da OAB", "Estatuto da Advocacia", "EOAB", "Lei 8.906/1994"]}
+- {nome: "Código de Trânsito", urn: "urn:lex:br:federal:lei:1997-09-23;9503", segmento: null, apelidos: ["Código de Trânsito", "CTB", "Código de Trânsito Brasileiro", "Lei 9.503/1997"]}
+- {nome: "Estatuto da Cidade", urn: "urn:lex:br:federal:lei:2001-07-10;10257", segmento: null, apelidos: ["Estatuto da Cidade", "Lei 10.257/2001"]}
+- {nome: "Estatuto do Desarmamento", urn: "urn:lex:br:federal:lei:2003-12-22;10826", segmento: null, apelidos: ["Estatuto do Desarmamento", "Lei 10.826/2003"]}
+- {nome: "Lei de Arbitragem", urn: "urn:lex:br:federal:lei:1996-09-23;9307", segmento: null, apelidos: ["Lei de Arbitragem", "Lei 9.307/1996"]}
+- {nome: "Lei da Ação Civil Pública", urn: "urn:lex:br:federal:lei:1985-07-24;7347", segmento: null, apelidos: ["Lei da Ação Civil Pública", "LACP", "Lei de Ação Civil Pública", "Lei 7.347/1985"]}
+- {nome: "Marco Civil da Internet", urn: "urn:lex:br:federal:lei:2014-04-23;12965", segmento: null, apelidos: ["Marco Civil da Internet", "Marco Civil", "Lei 12.965/2014"]}
+- {nome: "Lei Anticorrupção", urn: "urn:lex:br:federal:lei:2013-08-01;12846", segmento: null, apelidos: ["Lei Anticorrupção", "Lei da Empresa Limpa", "Lei 12.846/2013"]}
+- {nome: "Lei do Plano de Benefícios", urn: "urn:lex:br:federal:lei:1991-07-24;8213", segmento: null, apelidos: ["Lei do Plano de Benefícios", "Lei de Benefícios da Previdência Social", "Lei de Benefícios", "Lei 8.213/1991"]}
+- {nome: "Lei de Custeio", urn: "urn:lex:br:federal:lei:1991-07-24;8212", segmento: null, apelidos: ["Lei de Custeio", "Lei de Custeio da Previdência Social", "Lei 8.212/1991"]}
+- {nome: "Lei do FGTS", urn: "urn:lex:br:federal:lei:1990-05-11;8036", segmento: null, apelidos: ["Lei do FGTS", "Lei 8.036/1990"]}
+- {nome: "Lei do Trabalho Temporário", urn: "urn:lex:br:federal:lei:1974-01-03;6019", segmento: null, apelidos: ["Lei do Trabalho Temporário", "Lei do Trabalho Temporário e Terceirização", "Lei 6.019/1974"]}
+- {nome: "LC 123/2006", urn: "urn:lex:br:federal:lei.complementar:2006-12-14;123", segmento: null, apelidos: ["LC 123/2006", "Lei Complementar 123/2006", "Estatuto da Microempresa", "Estatuto da Micro e Pequena Empresa", "Lei do Simples Nacional", "Simples Nacional"]}
+- {nome: "Estatuto da Pessoa com Deficiência", urn: "urn:lex:br:federal:lei:2015-07-06;13146", segmento: null, apelidos: ["Estatuto da Pessoa com Deficiência", "Lei Brasileira de Inclusão", "LBI", "Lei 13.146/2015"]}
+- {nome: "Lei de Abuso de Autoridade", urn: "urn:lex:br:federal:lei:2019-09-05;13869", segmento: null, apelidos: ["Lei de Abuso de Autoridade", "Lei 13.869/2019"]}
+- {nome: "Código Florestal", urn: "urn:lex:br:federal:lei:2012-05-25;12651", segmento: null, apelidos: ["Código Florestal", "Novo Código Florestal", "Lei 12.651/2012"]}
