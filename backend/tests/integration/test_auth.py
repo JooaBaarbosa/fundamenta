@@ -1,3 +1,6 @@
+from datetime import UTC, datetime, timedelta
+
+import jwt
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
@@ -6,6 +9,7 @@ from sqlalchemy.orm import Session
 pytestmark = pytest.mark.integration
 
 SENHA = "senha-segura-123"
+JWT_SECRET_TESTE = "segredo-de-teste-com-mais-de-32-caracteres!"  # igual ao de conftest.py
 
 
 def _registrar(cliente: TestClient, email: str = "Ana@Exemplo.com", senha: str = SENHA):
@@ -82,3 +86,21 @@ def test_api_inexistente_da_404_json(cliente: TestClient):
     r = cliente.get("/api/nao-existe")
     assert r.status_code == 404
     assert r.json()["detail"]
+
+
+def test_token_valido_de_usuario_inexistente_da_401(cliente: TestClient):
+    token = jwt.encode(
+        {"sub": "99999", "exp": datetime.now(UTC) + timedelta(hours=1)},
+        JWT_SECRET_TESTE,
+        algorithm="HS256",
+    )
+    cliente.cookies.set("fundamenta_sessao", token)
+    assert cliente.get("/api/auth/eu").status_code == 401
+
+
+def test_cookie_sem_exp_da_401(cliente: TestClient):
+    _registrar(cliente)
+    token = jwt.encode({"sub": "1"}, JWT_SECRET_TESTE, algorithm="HS256")
+    cliente.cookies.clear()
+    cliente.cookies.set("fundamenta_sessao", token)
+    assert cliente.get("/api/auth/eu").status_code == 401
