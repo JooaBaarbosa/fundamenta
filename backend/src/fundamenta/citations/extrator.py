@@ -232,6 +232,25 @@ def _juris(m: re.Match[str], tipo: str) -> RefJuris | None:
     return RefJuris("TST", "orientacao-jurisprudencial", f"{orgao}-{num}")
 
 
+_QUEBRA_PARAGRAFO = re.compile(r"\n[^\S\n]*\n")
+_UNIDADE = re.compile(
+    r"\s*(?:dias?|mes(?:es)?|anos?|semanas?|horas?|minutos?|reais|real|%|por\s+cento"
+    r"|vezes|euros?|dolares?)\b|\s*%",
+    re.IGNORECASE,
+)
+
+
+def _artigo_plausivel(m: re.Match[str], f: str, fim: int) -> bool:
+    """ "artigo N" por extenso, sem norma logo depois, exige marcador de artigo.
+
+    Marcador: ordinal ou sufixo ("5º", "391-A") ou pontuação logo após o número.
+    Número seguido de unidade ("15 dias", "20 reais") nunca é artigo.
+    """
+    if _UNIDADE.match(f, fim):
+        return False
+    return m.end() > m.end("num") or f[fim : fim + 1] in (",", ".", ";")
+
+
 def _artigo(num: str, suf: str | None) -> str:
     return normalizar_artigo(f"art. {num.replace('.', '')}" + (f"-{suf}" if suf else ""))
 
@@ -261,6 +280,7 @@ def extrair_citacoes(texto: str, apelidos: Mapping[str, RefNorma]) -> list[Citac
 
     saida: list[CitacaoTexto] = []
     ultima: RefNorma | RefLei | None = None
+    ultima_fim = 0
     cursor = 0
 
     def emitir(
@@ -275,6 +295,8 @@ def extrair_citacoes(texto: str, apelidos: Mapping[str, RefNorma]) -> list[Citac
     for inicio, _, tipo, m in eventos:
         if inicio < cursor:
             continue
+        if ultima is not None and _QUEBRA_PARAGRAFO.search(f, ultima_fim, inicio):
+            ultima = None  # a herança não atravessa parágrafos
         if tipo == "artigo":
             artigos = [_artigo(m.group("num"), m.group("suf"))]
             fim = m.end()
@@ -284,9 +306,12 @@ def extrair_citacoes(texto: str, apelidos: Mapping[str, RefNorma]) -> list[Citac
                     fim = c.end()
             norma = ultima
             pre = _PREFIXO.match(f, fim)
-            if pre is not None and (achada := _norma_em(f, pre.end(), pad)) is not None:
+            achada = _norma_em(f, pre.end(), pad) if pre is not None else None
+            if achada is not None:
                 norma, fim = achada
-                ultima = norma
+                ultima, ultima_fim = norma, fim
+            elif m.group("kw").lower().startswith("artigo") and not _artigo_plausivel(m, f, fim):
+                continue
             for artigo in artigos:
                 emitir(inicio, fim, norma, artigo, None)
             cursor = fim
@@ -294,7 +319,7 @@ def extrair_citacoes(texto: str, apelidos: Mapping[str, RefNorma]) -> list[Citac
             ref = _ref_lei(m) if tipo == "lei" else _norma_alias(m, pad.apelidos)
             if ref is None:
                 continue
-            ultima = ref
+            ultima, ultima_fim = ref, m.end()
             emitir(inicio, m.end(), ref, None, None)
             cursor = m.end()
         else:

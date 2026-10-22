@@ -187,3 +187,48 @@ def test_mapeamento_compilado_uma_vez():
     padroes = extrator._CACHE[id(AP)]
     extrair_citacoes("art. 2 do CPC", AP)
     assert extrator._CACHE[id(AP)] is padroes
+
+
+@pytest.mark.parametrize(
+    "entrada",
+    [
+        "O artigo 15 dias foi longo.",
+        "O prazo de 15 dias é legal.",
+        "Pagou artigo 20 reais na loja.",
+        "Cerca de artigo 10 por cento.",
+        "Veja o artigo 5 foi dito.",
+    ],
+)
+def test_artigo_por_extenso_sem_marcador_e_ignorado(entrada):
+    assert extrair_citacoes(entrada, AP) == []
+
+
+def test_artigo_por_extenso_com_marcador_continua_valido():
+    [c] = extrair_citacoes("Conforme o artigo 5º, todos são iguais.", AP)
+    assert c.artigo == "art. 5" and c.norma is None
+
+
+def test_artigo_por_extenso_dias_nao_herda_norma():
+    cs = extrair_citacoes("Pelo CPC, o artigo 15 dias foi longo.", AP)
+    assert [c.artigo for c in cs] == [None]
+
+
+def test_heranca_reinicia_em_quebra_de_paragrafo():
+    cs = extrair_citacoes("Veja a Lei 8.078/90.\n\nEm outro assunto, o art. 3.", AP)
+    assert cs[-1].artigo == "art. 3" and cs[-1].norma is None
+
+
+def test_heranca_reinicia_com_linha_em_branco_com_espacos():
+    cs = extrair_citacoes("Veja o CPC.\n  \nO art. 3 vale.", AP)
+    assert cs[-1].norma is None
+
+
+def test_heranca_mantida_dentro_do_paragrafo():
+    cs = extrair_citacoes("Veja a Lei 8.078/90.\nO art. 3 vale.", AP)
+    assert cs[-1].norma == RefLei("lei", "8078", 1990)
+
+
+def test_artigo_nao_herda_norma_citada_depois():
+    cs = extrair_citacoes("O art. 335, conforme o CPC.", AP)
+    assert cs[0].artigo == "art. 335" and cs[0].norma is None
+    assert cs[1].artigo is None and cs[1].norma.urn == URN_CPC
