@@ -1,0 +1,12 @@
+"""Engine e fábrica de sessões do SQLAlchemy."""
+
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
+
+def criar_engine(url: str) -> Engine:
+    return create_engine(url, pool_pre_ping=True)
+
+
+def fabrica_sessao(engine: Engine) -> sessionmaker[Session]:
+    return sessionmaker(engine, expire_on_commit=False)
