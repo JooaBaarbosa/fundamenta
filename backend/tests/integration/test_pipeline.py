@@ -103,3 +103,66 @@ def test_trecho_removido_e_apagado(sessao: Session, tmp_path: Path):
     r2 = _ingerir(sessao, raiz, tmp_path / "f.jsonl")
     assert r2.trechos_removidos == 1
     assert _n_emb(sessao) == r1.trechos_novos - 1
+
+
+def test_inserir_artigo_atualiza_ordem_sem_reembeddar(sessao: Session, tmp_path: Path):
+    raiz = _copia(tmp_path)
+    _ingerir(sessao, raiz, tmp_path / "f.jsonl")
+    antes = sessao.scalar(select(Trecho.ordem).where(Trecho.rotulo == "Art. 336"))
+    n_antes = _n_emb(sessao)
+    arq = raiz / CPC
+    arq.write_text(
+        arq.read_text(encoding="utf-8").replace(
+            "**Art. 336.**", "**Art. 335-A.** Artigo novo inserido.\n\n**Art. 336.**"
+        ),
+        encoding="utf-8",
+    )
+    r2 = _ingerir(sessao, raiz, tmp_path / "f.jsonl")
+    assert r2.trechos_novos == 1 and r2.trechos_alterados == 0
+    sessao.expire_all()
+    depois = sessao.scalar(select(Trecho.ordem).where(Trecho.rotulo == "Art. 336"))
+    assert antes is not None and depois == antes + 1
+    assert _n_emb(sessao) == n_antes + 1
+
+
+class _FalhaNaChamada(FakeEmbedder):
+    def __init__(self, falhar_em: int):
+        super().__init__()
+        self.chamadas = 0
+        self.falhar_em = falhar_em
+
+    def passagens(self, textos):
+        self.chamadas += 1
+        if self.chamadas == self.falhar_em:
+            raise RuntimeError("falha simulada no embedding")
+        return super().passagens(textos)
+
+
+def test_falha_apos_escrita_parcial_desfaz_so_o_documento(sessao: Session, tmp_path: Path):
+    raiz = _copia(tmp_path)
+    arq = raiz / CPC
+    # Duplicado (seria registrado) + falha depois: o rollback não pode deixar linha de duplicado.
+    arq.write_text(
+        arq.read_text(encoding="utf-8") + "\n**Art. 336.** Texto repetido do artigo.\n",
+        encoding="utf-8",
+    )
+    tema = raiz / "jurisprudencia/stf/repercussao-geral/tema-497.md"
+    falhas = tmp_path / "f.jsonl"
+    # chamada 1: tema; chamadas 2-3: dois primeiros trechos do CPC (lote=1); a 4ª falha.
+    relatorio = ingerir_documentos(
+        [tema, arq], raiz, sessao, _FalhaNaChamada(4), carregar_apelidos(), falhas, lote=1
+    )
+    assert relatorio.falhas == 1 and relatorio.normas == 1 and relatorio.trechos_novos == 1
+    assert sessao.scalar(select(func.count()).select_from(Trecho)) == 1
+    assert _n_emb(sessao) == 1
+    orfaos = sessao.scalar(
+        text(
+            "SELECT count(*) FROM acervo.emb_fake e "
+            "LEFT JOIN acervo.trechos t ON t.id = e.trecho_id WHERE t.id IS NULL"
+        )
+    )
+    assert orfaos == 0
+    assert sessao.scalar(text("SELECT count(*) FROM acervo.normas")) == 1
+    linhas = [json.loads(x) for x in falhas.read_text(encoding="utf-8").splitlines()]
+    assert len(linhas) == 1 and linhas[0]["arquivo"] == CPC
+    assert "falha simulada" in linhas[0]["erro"]
