@@ -36,7 +36,12 @@ def criar_token(usuario_id: int, settings: Settings) -> str:
 
 def ler_token(token: str, settings: Settings) -> int | None:
     try:
-        dados = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
+        dados = jwt.decode(
+            token,
+            settings.jwt_secret,
+            algorithms=["HS256"],
+            options={"require": ["exp", "sub"]},
+        )
         return int(dados["sub"])
     except jwt.PyJWTError, KeyError, ValueError:
         return None
