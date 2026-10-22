@@ -65,11 +65,11 @@ class Acervo:
             )
 
         resultado: list[TrechoRecuperado] = []
-        vistos: set[int] = set()
+        vistos: set[tuple[str, str]] = set()
 
         def adicionar(t: TrechoRecuperado) -> None:
-            if t.id not in vistos:
-                vistos.add(t.id)
+            if (t.norma_urn, t.rotulo_chave) not in vistos:
+                vistos.add((t.norma_urn, t.rotulo_chave))
                 resultado.append(t)
 
         for t in self._citados(consulta):
@@ -83,8 +83,15 @@ class Acervo:
                 listas.append(self._ids_vetoriais(consulta, filtros, params))
             if modo in ("hibrida", "textual"):
                 listas.append(self._ids_textuais(consulta, filtros, params))
-            for t in self._hidratar(fundir_rrf(listas, limite=limite)):
-                adicionar(t)
+            fundidos = fundir_rrf(listas, limite=2 * _CANDIDATOS)
+            for urn, chave in self._chaves_em_ordem(fundidos):
+                if len(resultado) >= limite:
+                    break
+                if (urn, chave) in vistos:
+                    continue
+                t = self._montar(urn, chave)
+                if t is not None:
+                    adicionar(t)
         return resultado[:limite]
 
     @staticmethod
@@ -215,8 +222,8 @@ class Acervo:
 
     # --- montagem ---
 
-    def _hidratar(self, ids: Sequence[int]) -> list[TrechoRecuperado]:
-        """Ids de trechos (qualquer parte) -> artigos inteiros, sem repetição, na ordem dada."""
+    def _chaves_em_ordem(self, ids: Sequence[int]) -> list[tuple[str, str]]:
+        """Ids de trechos (qualquer parte) -> (norma, rotulo_chave) únicos, na ordem dada."""
         if not ids:
             return []
         chaves = {
@@ -225,15 +232,7 @@ class Acervo:
                 select(Trecho.id, Trecho.norma_urn, Trecho.rotulo_chave).where(Trecho.id.in_(ids))
             )
         }
-        saida: list[TrechoRecuperado] = []
-        vistos: set[tuple[str, str]] = set()
-        for i in ids:
-            if i in chaves and chaves[i] not in vistos:
-                vistos.add(chaves[i])
-                t = self._montar(*chaves[i])
-                if t is not None:
-                    saida.append(t)
-        return saida
+        return list(dict.fromkeys(chaves[i] for i in ids if i in chaves))
 
     def _montar(self, urn: str, rotulo_chave: str) -> TrechoRecuperado | None:
         partes = list(

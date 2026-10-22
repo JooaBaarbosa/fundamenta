@@ -110,3 +110,13 @@ def test_existe_revogada_trecho_e_chave(acervo: Acervo):
     assert t is not None and acervo.trecho(t.id) == t
     assert acervo.trecho(-1) is None
     assert acervo.buscar_por_chave(URN_CPC, "art. 1") is None
+
+
+def test_artigo_em_partes_nao_encolhe_resultado(acervo: Acervo):
+    consulta = "administração pública federal legalidade impessoalidade eficiência"
+    r = acervo.buscar(consulta, norma_urn=URN_LONGA, limite=1)
+    assert [t.rotulo_chave for t in r] == ["art. 1"]
+    r = acervo.buscar(consulta, limite=3)
+    assert len(r) == 3
+    assert len({(t.norma_urn, t.rotulo_chave) for t in r}) == 3
+    assert any(t.norma_urn == URN_LONGA for t in r)
