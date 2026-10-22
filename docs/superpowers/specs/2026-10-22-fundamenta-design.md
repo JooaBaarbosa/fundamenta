@@ -124,8 +124,9 @@ Usada pelo verificador, por `ler_artigo` e para enriquecer a busca textual.
 ### Esquema (`acervo`)
 
 - `normas(urn PK, titulo, tipo, numero, data, ementa, esfera, uf, tribunal, revogada, fonte_url, caminho_arquivo)`
-- `trechos(id PK, norma_urn FK, rotulo, rotulo_chave, ordem, caminho, texto, revogado, hash, tsv tsvector('portuguese'))`
-  - índice único `(norma_urn, rotulo)`; índice `(norma_urn, rotulo_chave)`; GIN em `tsv`.
+- `trechos(id PK, norma_urn FK, rotulo, rotulo_chave, parte, ordem, caminho, texto, revogado, hash, tsv)`
+  - `tsv` gerado com a configuração `acervo.pt` (português + `unaccent`).
+  - índice único `(norma_urn, rotulo_chave, parte)` — `rotulo_chave` inclui o segmento quando a numeração reinicia (ex.: `adct:art. 10`, `preliminar:art. 1` no decreto que aprova a CLT); GIN em `tsv`.
 - Embeddings em **tabela por modelo**, para permitir comparar modelos sem reingestão do texto:
   `emb_<modelo>(trecho_id PK FK, vetor vector(N))` com índice HNSW (cosseno). O modelo ativo vem
   da configuração `EMBEDDING_MODEL`.
@@ -189,7 +190,7 @@ Todas com `strict: true`.
 
 ### Laço
 
-- Tool runner do SDK `anthropic`, `tool_choice: auto`, no máximo **8 rodadas**; se o limite for
+- Laço próprio sobre `messages.stream` do SDK `anthropic` (em vez do tool runner, para emitir eventos SSE a cada busca e permitir o `FakeLLM` nos testes), `tool_choice: auto`, no máximo **8 rodadas**; se o limite for
   atingido, o agente é instruído a concluir com o que tem.
 - Modelos: `claude-haiku-5-5` (padrão) e `claude-sonnet-5-5` (checkbox "modo aprofundado"), com
   `thinking: {type: "adaptive"}` e `effort` configurável.
