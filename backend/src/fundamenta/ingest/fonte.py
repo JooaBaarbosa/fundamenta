@@ -21,20 +21,25 @@ PASTAS_ONDA: dict[int, list[str]] = {
 }
 
 
-def _git(repo: Path, *args: str) -> None:
-    subprocess.run(
+def _git(repo: Path, *args: str, entrada: bytes | None = None) -> bytes:
+    resultado = subprocess.run(
         ["git", "-c", "core.longpaths=true", "-C", str(repo), *args],
         check=True,
         capture_output=True,
-        text=True,
+        input=entrada,
     )
+    return resultado.stdout
 
 
 def preparar_sparse_checkout(repo: Path, onda: int) -> None:
     """Materializa no clone apenas as pastas da onda (sparse checkout sem cone)."""
     padroes = [f"/{p}" if p.endswith(".md") else f"/{p}/" for p in PASTAS_ONDA[onda]]
     _git(repo, "sparse-checkout", "set", "--no-cone", *padroes)
-    _git(repo, "checkout")
+    # O clone do acervo não tem checkout e traz nomes inválidos no Windows (ex.: aspas),
+    # então um `git checkout` completo falha. Monta o índice só com as pastas da onda.
+    entradas = _git(repo, "ls-tree", "-r", "-z", "HEAD", "--", *PASTAS_ONDA[onda])
+    _git(repo, "update-index", "--add", "-z", "--index-info", entrada=entradas)
+    _git(repo, "checkout-index", "--all", "--force")
 
 
 def listar_arquivos(repo: Path, onda: int) -> list[Path]:
