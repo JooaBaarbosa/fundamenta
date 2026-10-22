@@ -122,3 +122,39 @@ def test_cabecalho_dentro_de_texto_citado_nao_entra_na_hierarquia():  # Review F
     ts = por_chave(dividir_em_trechos(replace(doc, corpo=corpo), nome_curto="Y"))
     assert ts[("art. 2", 0)].caminho == "Y › Art. 2"
     assert "#### CAPÍTULO II-A — DO TELETRABALHO" in ts[("art. 1", 0)].texto
+
+
+def test_artigo_sem_ponto_apos_art():  # CC real: "Art 1.636. O pai ou a mãe…"
+    doc = ler_documento(RAIZ / CPC, RAIZ)
+    corpo = (
+        "# Lei Z\n\n"
+        "Art. 1.635. Extingue-se o poder familiar.\n\n"
+        "Art 1.636. O pai ou a mãe que contrai novas núpcias não perde o poder familiar.\n\n"
+        "Arts. 22 a 24. Esta linha não abre artigo.\n\n"
+        "Art5 também não abre artigo.\n"
+    )
+    ts = por_chave(dividir_em_trechos(replace(doc, corpo=corpo)))
+    assert set(ts) == {("art. 1635", 0), ("art. 1636", 0)}
+    assert "O pai ou a mãe" not in ts[("art. 1635", 0)].texto
+    assert "Art5 também" in ts[("art. 1636", 0)].texto
+
+
+def test_revogado_seguido_de_notas_e_artigos_agrupados():  # CLT real: arts. 21, 128, 324
+    doc = ler_documento(RAIZ / CLT, RAIZ)
+    corpo = (
+        "# Lei W\n\n"
+        "**Art. 21.** *(Revogado pela Lei nº 13.874, de 20/9/2019)*\n\n"
+        "Arts. 22 a 24. *(Revogados pelo Decreto-Lei nº 926, de 10/10/1969)*\n\n"
+        "##### Seção III — Da Entrega das Carteiras\n\n"
+        "**Art. 128.** *(Revogado pelo Decreto-Lei nº 229, de 28/2/1967)*\n\n"
+        "#### CAPÍTULO IV — DAS FÉRIAS ANUAIS\n\n"
+        "*(Denominação do capítulo com redação dada pelo Decreto-Lei nº 1.535, de 13/4/1977)*\n\n"
+        "**Art. 324.** (Revogado).\n\n"
+        "(Vide Lei nº 2.800, de 18/6/1956)\n\n"
+        "**Art. 325.** Texto vigente do artigo.\n\n"
+        "*(Artigo com redação dada pela Lei nº 1, de 1/1/2000)*\n\n"
+        "**Art. 326.** *(Vide Lei nº 2.800, de 18/6/1956)*\n"
+    )
+    ts = por_chave(dividir_em_trechos(replace(doc, corpo=corpo)))
+    assert [ts[(f"art. {n}", 0)].revogado for n in (21, 128, 324)] == [True, True, True]
+    assert not ts[("art. 325", 0)].revogado and not ts[("art. 326", 0)].revogado

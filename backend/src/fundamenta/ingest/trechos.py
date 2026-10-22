@@ -8,9 +8,10 @@ from fundamenta.ingest.documento import NormaDoc
 from fundamenta.rotulos import chave_artigo, normalizar_artigo
 
 # Início de artigo: só no começo da linha, com negrito opcional ("**Art. 1º**", "**Art**. 1º",
-# "**Art. 1º.**", "Art.2º", "Art. 59-A."). Linhas citadas ("“Art. 2º", '"Art. 4º-A') não casam.
+# "**Art. 1º.**", "Art.2º", "Art 1.636.", "Art. 59-A.").
+# Linhas citadas ("“Art. 2º", '"Art. 4º-A') e "Arts. 22 a 24." não casam.
 _INICIO_ARTIGO = re.compile(
-    r"^\*{0,2}Art(?:\*\*)?\.\s*(?:\*\*\s*)?"
+    r"^\*{0,2}Art(?:\*\*)?(?:\.\s*|\s+)(?:\*\*\s*)?"
     r"(?P<num>\d{1,3}(?:\.\d{3})+|\d+)(?!\d)\s*(?:[º°ª]|o(?![a-zà-ú]))?"
     r"(?:\s*-\s*(?P<suf>[A-Za-z]{1,3})(?![A-Za-zà-ú]))?"
 )
@@ -22,6 +23,8 @@ _LINHA_HIERARQUIA = re.compile(
 )
 _PARAGRAFO = re.compile(r"^\**\s*(?:§|Parágrafo único)")
 _REVOGADO = re.compile(r"[*_\s]*\(\s*Revogad[oa]\b[^()]*\)[\s.;*_]*")
+_NOTA = re.compile(r"[*_\s]*\([^\n]*\)[\s.;*_]*")
+_ARTIGOS_AGRUPADOS = re.compile(r"\**Arts\.?\s+\d")
 _ADCT = "DISPOSIÇÕES CONSTITUCIONAIS TRANSITÓRIAS"
 _ASPAS = ("“", '"', "'", "‘")
 
@@ -184,8 +187,14 @@ def _prefixo(segmento: str | None) -> str:
 def _revogado(linhas: list[str]) -> bool:
     m = _INICIO_ARTIGO.match(linhas[0].lstrip())
     assert m is not None
-    corpo = "\n".join([linhas[0].lstrip()[m.end() :].lstrip("*. "), *linhas[1:]]).strip()
-    return _REVOGADO.fullmatch(corpo) is not None
+    corpo = [linhas[0].lstrip()[m.end() :].lstrip("*. "), *linhas[1:]]
+    conteudo = [linha.strip() for linha in corpo if linha.strip()]
+    # Linhas seguintes que são só nota entre parênteses ou "Arts. 22 a 24. …" não contam.
+    return (
+        bool(conteudo)
+        and _REVOGADO.fullmatch(conteudo[0]) is not None
+        and all(_NOTA.fullmatch(linha) or _ARTIGOS_AGRUPADOS.match(linha) for linha in conteudo[1:])
+    )
 
 
 def _partes(linhas: list[str], max_tokens: int) -> list[str]:
