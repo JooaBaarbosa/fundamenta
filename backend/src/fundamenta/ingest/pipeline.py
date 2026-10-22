@@ -74,18 +74,13 @@ def _ingerir_um(
     embedder: Embedder,
     tabela: str,
     apelidos: Mapping[str, RefNorma],
-    arquivo_falhas: Path,
     lote: int,
     rel: RelatorioIngestao,
-) -> None:
+) -> list[str]:
+    """Ingere um documento; devolve as mensagens de duplicados (a gravar após o commit)."""
     trechos, duplicados = _unicos(dividir_em_trechos(doc, nome_curto(doc.urn, apelidos)))
-    for d in duplicados:
-        _registrar_falha(
-            arquivo_falhas,
-            doc.caminho_arquivo,
-            f"trecho duplicado ignorado: {d.rotulo_chave} (parte {d.parte})",
-        )
-        rel.falhas += 1
+    avisos = [f"trecho duplicado ignorado: {d.rotulo_chave} (parte {d.parte})" for d in duplicados]
+    rel.falhas += len(avisos)
 
     sessao.merge(
         Norma(
@@ -121,6 +116,9 @@ def _ingerir_um(
         atual = existentes.get((t.rotulo_chave, t.parte))
         if atual is not None and atual.hash == t.hash:
             rel.trechos_inalterados += 1
+            # `ordem` e `rotulo` não entram no hash: acompanham deslocamentos sem re-embeddar.
+            atual.ordem = t.ordem
+            atual.rotulo = t.rotulo
             continue
         if atual is None:
             atual = Trecho(norma_urn=doc.urn, rotulo_chave=t.rotulo_chave, parte=t.parte)
@@ -142,6 +140,7 @@ def _ingerir_um(
         _gravar_vetores(
             sessao, tabela, embedder, [(trecho.id, texto) for trecho, texto in pendentes], lote
         )
+    return avisos
 
 
 def _somar(total: RelatorioIngestao, parcial: RelatorioIngestao) -> None:
@@ -175,8 +174,10 @@ def ingerir_documentos(
             if doc.esfera != "jurisprudencia" and doc.revogada:
                 total.ignoradas_revogadas += 1
                 continue
-            _ingerir_um(doc, sessao, embedder, tabela, apelidos, arquivo_falhas, lote, parcial)
+            avisos = _ingerir_um(doc, sessao, embedder, tabela, apelidos, lote, parcial)
             sessao.commit()
+            for aviso in avisos:
+                _registrar_falha(arquivo_falhas, nome, aviso)
         except Exception as erro:
             sessao.rollback()
             _registrar_falha(arquivo_falhas, nome, f"{type(erro).__name__}: {erro}")
