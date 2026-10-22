@@ -120,3 +120,9 @@ def test_artigo_em_partes_nao_encolhe_resultado(acervo: Acervo):
     assert len(r) == 3
     assert len({(t.norma_urn, t.rotulo_chave) for t in r}) == 3
     assert any(t.norma_urn == URN_LONGA for t in r)
+
+
+def test_urn_da_norma(acervo: Acervo):
+    assert acervo.urn_da_norma("código de processo civil") == URN_CPC
+    assert acervo.urn_da_norma("Lei 8.078/1990") == URN_CDC
+    assert acervo.urn_da_norma(f" {URN_LONGA} ") == URN_LONGA
