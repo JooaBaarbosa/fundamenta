@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from fundamenta.api.deps import get_sessao, get_settings_dep, usuario_atual
-from fundamenta.api.esquemas import Credenciais, UsuarioOut
+from fundamenta.api.esquemas import Credenciais, CredenciaisLogin, UsuarioOut
 from fundamenta.api.seguranca import (
     NOME_COOKIE,
     VALIDADE,
@@ -58,7 +58,7 @@ def registrar(
 
 @router.post("/login", response_model=UsuarioOut)
 def login(
-    dados: Credenciais,
+    dados: CredenciaisLogin,
     resposta: Response,
     sessao: Session = Depends(get_sessao),
     settings: Settings = Depends(get_settings_dep),

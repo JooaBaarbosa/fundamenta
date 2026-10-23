@@ -12,6 +12,13 @@ class Credenciais(BaseModel):
     senha: str = Field(min_length=8)
 
 
+class CredenciaisLogin(BaseModel):
+    """Login só confere credenciais: não valida o domínio (o usuário demo usa `.local`)."""
+
+    email: str = Field(min_length=3, max_length=320)
+    senha: str = Field(min_length=8)
+
+
 class UsuarioOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

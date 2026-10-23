@@ -39,3 +39,38 @@ jobs:
       - run: npm run lint
       - run: npm test -- --run
       - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Configurar .env do smoke (embedder fake, sem ANTHROPIC_API_KEY)
+        run: sed 's/^EMBEDDING_MODEL=.*/EMBEDDING_MODEL=fake/' .env.example > .env
+      - name: Subir o ambiente
+        run: docker compose up -d --build --wait
+      - name: Ingerir as fixtures do acervo
+        run: >
+          docker compose run --rm
+          -v ./backend/tests/fixtures/acervo:/acervo:ro
+          app fundamenta-ingest --onda 1 --fonte /acervo --modelo fake --sem-checkout
+      - name: Criar usuário e caso demo
+        run: docker compose run --rm app fundamenta-seed
+      - name: Instalar Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Rodar o smoke
+        working-directory: e2e
+        run: npx playwright test
+      - name: Logs do app em caso de falha
+        if: failure()
+        run: docker compose logs app
+      - name: Derrubar o ambiente
+        if: always()
+        run: docker compose down -v
