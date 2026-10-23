@@ -1,0 +1,218 @@
+import json
+from decimal import Decimal
+
+import pytest
+from _acervo_falso import URN_CPC, AcervoFalso, trecho
+
+from fundamenta.agent.agente import Agente
+from fundamenta.agent.ferramentas import ExecutorFerramentas
+from fundamenta.budget.medidor import OrcamentoExcedido
+from fundamenta.config import Settings
+from fundamenta.evals import cli
+from fundamenta.evals.metricas import acerto_fora_do_acervo, fracao_esperadas_citadas
+from fundamenta.evals.ponta_a_ponta import (
+    CUSTO_ITEM_USD,
+    Item,
+    avaliar_ponta_a_ponta,
+    carregar_itens,
+    descrever_estimativa,
+    estimar,
+    pares_afirmacao_trecho,
+)
+from fundamenta.llm.fake import FakeLLM
+from fundamenta.llm.tipos import ChamadaFerramenta, RespostaLLM, UsoTokens
+
+
+class AcervoCompleto(AcervoFalso):
+    """Acervo falso com o que o verificador e a avaliação usam além da busca."""
+
+    def trecho(self, id: int):
+        return next((t for t in self.trechos if t.id == id), None)
+
+    def buscar_por_chave(self, urn: str, rotulo_chave: str):
+        return next(
+            (t for t in self.trechos if t.norma_urn == urn and t.rotulo_chave == rotulo_chave),
+            None,
+        )
+
+    def revogada(self, urn: str) -> bool:
+        return False
+
+
+def _settings() -> Settings:
+    return Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        database_url="postgresql+psycopg://u:p@h/db",
+        jwt_secret="x" * 32,
+    )
+
+
+def _uso() -> UsoTokens:
+    return UsoTokens(1000, 100)
+
+
+def _busca(id: str = "c1") -> RespostaLLM:
+    chamada = ChamadaFerramenta(id, "buscar_legislacao", {"consulta": "prazo", "norma": None})
+    bruto = [{"type": "tool_use", "id": id, "name": chamada.nome, "input": chamada.entrada}]
+    return RespostaLLM("", [chamada], "tool_use", _uso(), bruto)
+
+
+def _final(texto: str) -> RespostaLLM:
+    return RespostaLLM(texto, [], "end_turn", _uso(), [{"type": "text", "text": texto}])
+
+
+def _veredito(sustenta: bool) -> RespostaLLM:
+    return _final(json.dumps({"sustenta": sustenta, "motivo": "porque sim"}))
+
+
+def _agente(roteiro: list[RespostaLLM]) -> Agente:
+    acervo = _acervo()
+    return Agente(FakeLLM(roteiro), ExecutorFerramentas(acervo), _settings())
+
+
+def _acervo() -> AcervoCompleto:
+    return AcervoCompleto([trecho(1, "Prazo de 15 dias."), trecho(2, "Prazo em dobro.")])
+
+
+def _item(id: str, esperadas: tuple[str, ...] = (), fora: bool = False) -> Item:
+    return Item(id, "pergunta", "Qual o prazo?", frozenset(esperadas), fora)
+
+
+def test_metricas_batem_com_roteiro_conhecido():
+    # 3 citações: T1 e T2 recuperados (verificadas) e T99 nunca recuperado (não fundamentada)
+    texto = "O prazo é de 15 dias [T1]. Há prazo em dobro [T2]. E também isto [T99]."
+    agente = _agente([_busca(), _final(texto)])
+    itens = [_item("p-1", (f"{URN_CPC}#art. 1", f"{URN_CPC}#art. 5"))]
+
+    rel = avaliar_ponta_a_ponta(itens, agente, _acervo(), None)
+
+    assert rel.pct_verificadas == pytest.approx(2 / 3)
+    assert rel.pct_esperadas_presentes == pytest.approx(0.5)  # art. 1 citado, art. 5 não
+    assert rel.pct_sustentadas is None
+    assert rel.custo_usd > 0 and not rel.parcial
+
+
+def test_fora_do_acervo_acerta_quando_a_resposta_diz_nao_encontrei():
+    roteiro = [
+        _final("Não encontrei no acervo base para responder sobre lei municipal."),
+        _final("O prazo é de 15 dias [T1]."),
+        _final("NAO ENCONTREI NO ACERVO nada."),
+    ]
+    itens = [_item("fora", fora=True), _item("dentro"), _item("errado")]
+    agente = Agente(FakeLLM(roteiro), ExecutorFerramentas(_acervo()), _settings())
+
+    rel = avaliar_ponta_a_ponta(itens, agente, _acervo(), None)
+
+    acertos = {i.id: i.acerto_fora for i in rel.itens}
+    assert acertos == {"fora": True, "dentro": True, "errado": False}
+    assert rel.acerto_fora_do_acervo == pytest.approx(2 / 3)
+
+
+def test_juiz_julga_amostra_deterministica():
+    texto = "Primeira [T1]. Segunda [T2]."
+    juiz = FakeLLM([_veredito(True), _veredito(False)])
+    agente = _agente([_busca(), _final(texto)])
+
+    rel = avaliar_ponta_a_ponta([_item("p-1")], agente, _acervo(), juiz)
+
+    assert rel.pares_julgados == 2
+    assert rel.pct_sustentadas == pytest.approx(0.5)
+    req = juiz.requisicoes[0]
+    assert req.esquema_saida is not None and req.esquema_saida["additionalProperties"] is False
+    enviados = " ".join(r.mensagens[0]["content"] for r in juiz.requisicoes)
+    assert "Primeira" in enviados and "Prazo de 15 dias." in enviados
+    # o custo do juiz entra no total (2 chamadas Haiku adicionais)
+    assert rel.custo_usd > Decimal("0.0002")
+
+
+def test_amostra_do_juiz_respeita_o_limite_e_a_semente():
+    texto = "A [T1]. B [T2]. C [T1]. D [T2]."
+
+    def rodar(semente: int) -> list[str]:
+        juiz = FakeLLM([_veredito(True)] * 2)
+        avaliar_ponta_a_ponta(
+            [_item("p-1")],
+            _agente([_busca(), _final(texto)]),
+            _acervo(),
+            juiz,
+            amostra_juiz=2,
+            semente=semente,
+        )
+        return [r.mensagens[0]["content"] for r in juiz.requisicoes]
+
+    assert len(rodar(1)) == 2
+    assert rodar(1) == rodar(1)
+
+
+def test_orcamento_excedido_devolve_relatorio_parcial():
+    chamadas = 0
+
+    def antes() -> None:
+        nonlocal chamadas
+        chamadas += 1
+        if chamadas == 2:  # a 1ª chamada do 2º item
+            raise OrcamentoExcedido("global")
+
+    agente = Agente(
+        FakeLLM([_final("Sim [T1]."), _final("nunca usado")]),
+        ExecutorFerramentas(_acervo()),
+        _settings(),
+    )
+    rel = avaliar_ponta_a_ponta(
+        [_item("a"), _item("b")], agente, _acervo(), FakeLLM([]), antes_de_chamar=antes
+    )
+
+    assert rel.parcial
+    assert [i.id for i in rel.itens] == ["a"]
+    assert rel.n_planejados == 2
+
+
+def test_pares_afirmacao_trecho_segmenta_por_citacao():
+    texto = "- A multa é de 10% [T1] [T2].\nOutra regra vale [T3]; mas o resto não [T9]."
+    pares = pares_afirmacao_trecho([texto], {1, 2, 3})
+    assert pares == [
+        ("A multa é de 10%", 1),
+        ("A multa é de 10%", 2),
+        ("Outra regra vale", 3),
+    ]
+
+
+def test_metricas_auxiliares():
+    assert acerto_fora_do_acervo("Não encontrei no acervo.", True)
+    assert not acerto_fora_do_acervo("Resposta normal.", True)
+    assert acerto_fora_do_acervo("Resposta normal.", False)
+    assert fracao_esperadas_citadas({"a", "b"}, {"a"}) == 0.5
+    assert fracao_esperadas_citadas(set(), {"a"}) == 0.0
+
+
+def test_estimativa_usa_as_constantes():
+    assert estimar(25, "haiku", 30, True) == CUSTO_ITEM_USD["haiku"] * 25 + Decimal("0.0002") * 30
+    assert estimar(25, "sonnet", 30, False) == Decimal("0.09") * 25
+    assert "nada foi chamado" in descrever_estimativa(25, "haiku", 30, True)
+
+
+def test_estimar_na_cli_nao_instancia_claude_nem_le_configuracao(monkeypatch, capsys):
+    def proibido(*_a, **_k):
+        raise AssertionError("ClaudeClient não deve ser instanciado em --estimar")
+
+    monkeypatch.setattr(cli, "ClaudeClient", proibido)
+    monkeypatch.setattr(cli, "get_settings", proibido)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+
+    cli.main(["ponta-a-ponta", "--estimar"])
+
+    saida = capsys.readouterr().out
+    assert "Custo previsto" in saida and "25" in saida
+
+
+def test_conjunto_de_casos_esta_bem_formado():
+    itens = carregar_itens(cli.CASOS_PADRAO)
+    assert len(itens) == 25
+    assert len({i.id for i in itens}) == 25
+    assert sum(i.modo == "pergunta" for i in itens) == 20
+    assert sum(i.modo == "caso" for i in itens) == 5
+    fora = [i for i in itens if i.fora_do_acervo]
+    assert len(fora) >= 2
+    assert all(not i.citacoes_esperadas for i in fora)
+    assert all(i.citacoes_esperadas for i in itens if not i.fora_do_acervo)
+    assert all("#" in c for i in itens for c in i.citacoes_esperadas)

@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from fundamenta.agent.agente import Agente, ErroAgente, ResultadoAgente
 from fundamenta.agent.ferramentas import ExecutorFerramentas
-from fundamenta.agent.render import analise_para_markdown, textos_citados
+from fundamenta.agent.render import analise_para_markdown, textos_da_resposta
 from fundamenta.api import sse
 from fundamenta.api.deps import FabricaAcervo
 from fundamenta.api.esquemas import MensagemIn
@@ -338,12 +338,13 @@ class _Trabalho:
         fontes = list(resultado.trechos)
         if self._dados.modo == "pergunta":
             texto = resultado.texto or ""
-            return {"texto": texto, "fontes": fontes}, [texto]
+            return {"texto": texto, "fontes": fontes}, textos_da_resposta("pergunta", texto, None)
         analise = resultado.analise
         if analise is None:
             return {"analise": None, "markdown": None, "fontes": fontes}, []
         markdown = analise_para_markdown(analise)
-        return {"analise": analise, "markdown": markdown, "fontes": fontes}, textos_citados(analise)
+        textos = textos_da_resposta("caso", None, analise)
+        return {"analise": analise, "markdown": markdown, "fontes": fontes}, textos
 
 
 def _mensagem_orcamento(medidor: Medidor, erro: OrcamentoExcedido, usuario_id: int) -> str:

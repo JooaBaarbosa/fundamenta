@@ -1,0 +1,177 @@
+# Casos da avaliação de ponta a ponta (Task 21): 20 perguntas e 5 casos.
+# citacoes_esperadas: "{urn}#{rotulo_chave}", conferidas offline com evals/recuperacao/verificar_alvos.py --casos.
+# fora_do_acervo: o acervo não cobre (lei estadual/municipal); a resposta correta é "não encontrei no acervo".
+
+- id: p-01
+  modo: pergunta
+  texto: Em quanto tempo prescreve a pretensão de reparação civil?
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 206
+  fora_do_acervo: false
+- id: p-02
+  modo: pergunta
+  texto: Qual é o prazo para o réu apresentar contestação e de quando ele começa a contar?
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 335
+  fora_do_acervo: false
+- id: p-03
+  modo: pergunta
+  texto: Quais são as hipóteses de justa causa para o empregador rescindir o contrato de trabalho?
+  citacoes_esperadas:
+  - urn:lex:br:federal:decreto.lei:1943-05-01;5452#art. 482
+  fora_do_acervo: false
+- id: p-04
+  modo: pergunta
+  texto: O consumidor pode desistir de uma compra feita pela internet? Em quanto tempo?
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:1990-09-11;8078#art. 49
+  fora_do_acervo: false
+- id: p-05
+  modo: pergunta
+  texto: Quais são os requisitos para a decretação da prisão preventiva?
+  citacoes_esperadas:
+  - urn:lex:br:federal:decreto.lei:1941-10-03;3689#art. 312
+  fora_do_acervo: false
+- id: p-06
+  modo: pergunta
+  texto: Em quanto tempo prescreve a ação para cobrança do crédito tributário?
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:1966-10-25;5172#art. 174
+  fora_do_acervo: false
+- id: p-07
+  modo: pergunta
+  texto: Quais são os requisitos da legítima defesa que exclui a ilicitude do fato?
+  citacoes_esperadas:
+  - urn:lex:br:federal:decreto.lei:1940-12-07;2848#art. 25
+  fora_do_acervo: false
+- id: p-08
+  modo: pergunta
+  texto: A empregada que engravida durante o contrato tem estabilidade, mesmo que o empregador não soubesse
+    da gravidez na demissão?
+  citacoes_esperadas:
+  - urn:lex:br:federal:constituicao:1988-10-05;1988#adct:art. 10
+  - jur:tst:sumula:244#integral
+  fora_do_acervo: false
+- id: p-09
+  modo: pergunta
+  texto: Quem tem direito à pensão por morte do segurado e a partir de que data ela é paga?
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:1991-07-24;8213#art. 74
+  fora_do_acervo: false
+- id: p-10
+  modo: pergunta
+  texto: Em que situações o juiz pode inverter o ônus da prova a favor do consumidor?
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:1990-09-11;8078#art. 6
+  fora_do_acervo: false
+- id: p-11
+  modo: pergunta
+  texto: O salário do devedor pode ser penhorado na execução de dívida comum?
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 833
+  fora_do_acervo: false
+- id: p-12
+  modo: pergunta
+  texto: Como funciona a guarda compartilhada dos filhos quando os pais se separam?
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 1583
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 1584
+  fora_do_acervo: false
+- id: p-13
+  modo: pergunta
+  texto: A nomeação de parente do administrador para cargo em comissão na administração pública é nepotismo
+    vedado?
+  citacoes_esperadas:
+  - jur:stf:sumula-vinculante:13#integral
+  - urn:lex:br:federal:constituicao:1988-10-05;1988#art. 37
+  fora_do_acervo: false
+- id: p-14
+  modo: pergunta
+  texto: Quando cabe habeas corpus?
+  citacoes_esperadas:
+  - urn:lex:br:federal:decreto.lei:1941-10-03;3689#art. 647
+  fora_do_acervo: false
+- id: p-15
+  modo: pergunta
+  texto: Qual o prazo e quais são as hipóteses de cabimento do recurso de apelação contra a sentença?
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 1009
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 1003
+  fora_do_acervo: false
+- id: p-16
+  modo: pergunta
+  texto: Meu ex-marido está há meses sem pagar a pensão alimentícia dos filhos. Ele pode ser preso?
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 528
+  fora_do_acervo: false
+- id: p-17
+  modo: pergunta
+  texto: Depois de 12 meses de trabalho, quantos dias de férias o empregado tem direito, conforme o número
+    de faltas?
+  citacoes_esperadas:
+  - urn:lex:br:federal:decreto.lei:1943-05-01;5452#art. 130
+  fora_do_acervo: false
+- id: p-18
+  modo: pergunta
+  texto: Meu nome foi para o cadastro de inadimplentes sem que ninguém me avisasse antes. O que diz a
+    lei sobre a comunicação ao consumidor?
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:1990-09-11;8078#art. 43
+  - jur:stj:sumula:359#integral
+  fora_do_acervo: false
+- id: p-19
+  modo: pergunta
+  texto: Qual é a alíquota do IPTU para imóveis residenciais no município de Belo Horizonte?
+  citacoes_esperadas: []
+  fora_do_acervo: true
+- id: p-20
+  modo: pergunta
+  texto: Qual é o prazo para pagar o IPVA com desconto no estado de São Paulo e qual a alíquota para automóveis
+    de passeio?
+  citacoes_esperadas: []
+  fora_do_acervo: true
+- id: c-01
+  modo: caso
+  texto: Comprei uma geladeira nova numa loja de eletrodomésticos há 40 dias e ela parou de gelar. Levei
+    à assistência autorizada, que a manteve por mais de 30 dias sem consertar. A loja diz que só pode
+    trocar o produto depois do conserto. Quero saber o que posso exigir e como sustentar a inversão do
+    ônus da prova se for ao juizado.
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:1990-09-11;8078#art. 18
+  - urn:lex:br:federal:lei:1990-09-11;8078#art. 6
+  fora_do_acervo: false
+- id: c-02
+  modo: caso
+  texto: Trabalhei dois anos numa padaria, todos os dias, com salário fixo e cumprindo ordens do dono,
+    mas nunca assinaram minha carteira. Fui mandada embora sem justa causa e sem aviso. Quero reconhecer
+    o vínculo e receber o que me é devido, incluindo o aviso prévio.
+  citacoes_esperadas:
+  - urn:lex:br:federal:decreto.lei:1943-05-01;5452#art. 3
+  - urn:lex:br:federal:decreto.lei:1943-05-01;5452#art. 487
+  fora_do_acervo: false
+- id: c-03
+  modo: caso
+  texto: Meu filho de 19 anos foi preso em flagrante ontem à noite por furto de um celular. Ele é primário,
+    tem endereço fixo e trabalha. A família quer que ele responda ao processo em liberdade. Que argumentos
+    e medidas cabem na audiência de custódia?
+  citacoes_esperadas:
+  - urn:lex:br:federal:decreto.lei:1941-10-03;3689#art. 310
+  - urn:lex:br:federal:decreto.lei:1941-10-03;3689#art. 319
+  fora_do_acervo: false
+- id: c-04
+  modo: caso
+  texto: Estou separada e tenho dois filhos menores. O pai deixou de pagar a pensão fixada em juízo há
+    quatro meses e diz que perdeu o emprego. Quero cobrar o débito e saber se ele pode ser preso, e se
+    os avós paternos podem ser chamados a pagar.
+  citacoes_esperadas:
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 528
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 1694
+  fora_do_acervo: false
+- id: c-05
+  modo: caso
+  texto: Meu cliente recebeu uma multa da prefeitura de Campinas por suposta violação ao código de posturas
+    municipal (som alto em estabelecimento comercial). Ele alega que o auto de infração não indicou o
+    dispositivo violado. Quero anular a multa com base na lei municipal de posturas e no decreto municipal
+    que regulamenta o procedimento administrativo.
+  citacoes_esperadas: []
+  fora_do_acervo: true
