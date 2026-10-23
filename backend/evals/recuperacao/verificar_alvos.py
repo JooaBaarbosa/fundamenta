@@ -9,6 +9,9 @@ Uso (a partir de `backend/`):
 
     uv run python evals/recuperacao/verificar_alvos.py --fonte C:/caminho/para/leis [--verboso]
 
+Com `--casos`, confere também as `citacoes_esperadas` de
+`evals/ponta_a_ponta/casos.yaml` (Task 21), com as mesmas regras.
+
 Sai com código 1 se algum alvo falhar (arquivo ausente, chave inexistente ou revogada).
 """
 
@@ -26,6 +29,7 @@ from fundamenta.ingest.trechos import dividir_em_trechos
 from fundamenta.rotulos import URN_CF
 
 PERGUNTAS = Path(__file__).resolve().parent / "perguntas.yaml"
+CASOS = Path(__file__).resolve().parents[1] / "ponta_a_ponta" / "casos.yaml"
 _URN_LEX = re.compile(
     r"^urn:lex:br:federal:(?P<slug>[a-z.]+):(?P<data>\d{4})-\d{2}-\d{2};(?P<num>\w+)$"
 )
@@ -59,11 +63,16 @@ def _urn_do_arquivo(caminho: Path, fonte: Path) -> str:
     return ler_documento(caminho, fonte).urn
 
 
+def alvos_de(item: dict) -> list[str]:
+    """Alvos do item: `alvos` (perguntas de recuperação) ou `citacoes_esperadas` (casos)."""
+    return item.get("alvos") or item.get("citacoes_esperadas") or []
+
+
 def verificar(fonte: Path, perguntas: list[dict], verboso: bool) -> int:
     apelidos = carregar_apelidos()
     por_norma: dict[str, set[str]] = defaultdict(set)
     for p in perguntas:
-        for alvo in p["alvos"]:
+        for alvo in alvos_de(p):
             urn, _, chave = alvo.partition("#")
             por_norma[urn].add(chave)
 
@@ -102,8 +111,8 @@ def verificar(fonte: Path, perguntas: list[dict], verboso: bool) -> int:
                 resumo = " ".join(textos[chave].split())[:110]
                 print(f"ok     {doc.titulo[:38]:38} {chave:12} {resumo}")
 
-    total = sum(len(p["alvos"]) for p in perguntas)
-    ids = {a for p in perguntas for a in p["alvos"]}
+    total = sum(len(alvos_de(p)) for p in perguntas)
+    ids = {a for p in perguntas for a in alvos_de(p)}
     print(
         f"\n{len(perguntas)} perguntas, {total} alvos ({len(ids)} distintos) em {len(por_norma)} "
         f"normas: {len(ids) - falhas} ok, {falhas} com falha"
@@ -117,10 +126,15 @@ def main() -> None:
         "--fonte", type=Path, required=True, help="raiz do clone do acervo (com checkout)"
     )
     p.add_argument("--perguntas", type=Path, default=PERGUNTAS)
+    p.add_argument(
+        "--casos", action="store_true", help="confere também evals/ponta_a_ponta/casos.yaml"
+    )
     p.add_argument("--verboso", action="store_true", help="mostra o início do texto de cada alvo")
     args = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]  # console do Windows
     perguntas = yaml.safe_load(args.perguntas.read_text(encoding="utf-8"))
+    if args.casos:
+        perguntas += yaml.safe_load(CASOS.read_text(encoding="utf-8"))
     sys.exit(1 if verificar(args.fonte, perguntas, args.verboso) else 0)
 
 

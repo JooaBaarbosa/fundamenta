@@ -32,6 +32,13 @@ def textos_citados(analise: dict) -> list[str]:
     return [" ".join([texto, *(_citacao(c) for c in citacoes)]) for texto, citacoes in itens]
 
 
+def textos_da_resposta(modo: str, texto: str | None, analise: dict | None) -> list[str]:
+    """Textos cujas citações o verificador confere: o texto (pergunta) ou os itens da análise."""
+    if modo == "pergunta":
+        return [texto or ""]
+    return textos_citados(analise) if analise is not None else []
+
+
 def analise_para_markdown(analise: dict) -> str:
     linhas = _secao("Fatos relevantes", _lista(analise["fatos_relevantes"]))
     for n, questao in enumerate(analise["questoes_juridicas"], start=1):
