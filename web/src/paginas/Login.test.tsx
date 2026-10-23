@@ -92,6 +92,39 @@ describe('Login', () => {
     expect(await screen.findByText('E-mail inválido')).toBeInTheDocument()
   })
 
+  it('mostra mensagem quando a rede falha no login', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    renderizar('/login')
+
+    await preencherEEnviar()
+
+    expect(await screen.findByText('Não foi possível conectar ao servidor.')).toBeInTheDocument()
+  })
+
+  it('mostra mensagem na rota protegida quando a rede falha', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    renderizar('/')
+
+    expect(await screen.findByText('Não foi possível conectar ao servidor.')).toBeInTheDocument()
+  })
+
+  it('sai: chama o logout e mostra o login', async () => {
+    fetchMock.mockImplementation(async (url) =>
+      String(url) === '/api/auth/logout'
+        ? resposta(204)
+        : resposta(200, { id: 1, email: 'ana@exemplo.com' }),
+    )
+    renderizar('/')
+
+    const usuario = userEvent.setup()
+    await usuario.click(await screen.findByRole('button', { name: 'Sair' }))
+
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    const chamadas = fetchMock.mock.calls.filter(([u]) => String(u) === '/api/auth/logout')
+    expect(chamadas).toHaveLength(1)
+    expect(chamadas[0][1]?.method).toBe('POST')
+  })
+
   it('redireciona para /login quando a sessão não existe', async () => {
     fetchMock.mockResolvedValue(resposta(401, { detail: 'Não autenticado.' }))
     renderizar('/')

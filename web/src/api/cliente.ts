@@ -30,7 +30,12 @@ export async function requisitar<T>(caminho: string, init: RequestInit = {}): Pr
   if (init.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  const resposta = await fetch(`/api${caminho}`, { ...init, headers, credentials: 'include' })
+  let resposta: Response
+  try {
+    resposta = await fetch(`/api${caminho}`, { ...init, headers, credentials: 'include' })
+  } catch {
+    throw new ErroApi(0, 'Não foi possível conectar ao servidor.')
+  }
   if (!resposta.ok) {
     const corpo: unknown = await resposta.json().catch(() => null)
     const detalhe = (corpo as { detail?: unknown } | null)?.detail
