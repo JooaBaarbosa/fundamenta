@@ -25,6 +25,13 @@ services:
       DATABASE_URL: postgresql+psycopg://fundamenta:fundamenta@db:5432/fundamenta
     ports:
       - "8000:8000"
+    # Só fica saudável quando o uvicorn atende, ou seja, depois do `alembic upgrade head`.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
     volumes:
       - hf-cache:/hf-cache
       # Acervo (clone de ctresb/leis) somente leitura, se existir ao lado do projeto.

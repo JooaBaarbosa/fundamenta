@@ -33,7 +33,7 @@ git clone --filter=blob:none --no-checkout https://github.com/ctresb/leis ../_fo
 ### 3. Subir o app
 
 ```bash
-docker compose up -d --build
+docker compose up -d --build --wait
 ```
 
 O app sobe em <http://localhost:8000>; as migrações são aplicadas na partida.
@@ -77,14 +77,14 @@ Acesse <http://localhost:8000> e entre com `demo@fundamenta.local` / `demo-funda
 Com `EMBEDDING_MODEL=fake` no `.env`, usando só as fixtures pequenas do repositório:
 
 ```bash
-docker compose up -d --build
+docker compose up -d --build --wait
 docker compose run --rm -v ./backend/tests/fixtures/acervo:/acervo:ro app \
   fundamenta-ingest --onda 1 --fonte /acervo --modelo fake --sem-checkout
 docker compose run --rm app fundamenta-seed
 cd e2e && npm ci && npx playwright install chromium && npx playwright test
 ```
 
-No Windows com Git Bash, se o caminho do `-v` for convertido indevidamente, prefixe o
+No Windows com Git Bash, o caminho `/acervo` pode ser convertido em caminho do Windows (a ingestão fica vazia); prefixe o
 comando com `MSYS_NO_PATHCONV=1`.
 
 ### Avisos
