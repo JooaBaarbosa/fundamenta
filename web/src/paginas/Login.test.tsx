@@ -13,6 +13,16 @@ function resposta(status: number, corpo?: unknown): Response {
   })
 }
 
+const USUARIO = { id: 1, email: 'ana@exemplo.com' }
+const USO = { usado_usuario: '0.42', teto_usuario: '5.00', usado_global: '0.42', teto_global: '20.00' }
+
+/** Resposta padrão da mesa de trabalho: usuário logado, sem casos. */
+function respostaDaMesa(url: string): Response {
+  if (url.startsWith('/api/casos')) return resposta(200, [])
+  if (url === '/api/uso') return resposta(200, USO)
+  return resposta(200, USUARIO)
+}
+
 function renderizar(rota: string) {
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -44,12 +54,13 @@ describe('Login', () => {
   })
 
   it('navega para / após login com sucesso', async () => {
-    fetchMock.mockResolvedValue(resposta(200, { id: 1, email: 'ana@exemplo.com' }))
+    fetchMock.mockImplementation(async (url) => respostaDaMesa(String(url)))
     renderizar('/login')
 
     await preencherEEnviar()
 
-    expect(await screen.findByText('Conectado como ana@exemplo.com')).toBeInTheDocument()
+    expect(await screen.findByText('ana@exemplo.com')).toBeInTheDocument()
+    expect(await screen.findByText('US$ 0,42 / 5,00')).toBeInTheDocument()
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/auth/login')
     expect(init?.credentials).toBe('include')
@@ -110,9 +121,7 @@ describe('Login', () => {
 
   it('sai: chama o logout e mostra o login', async () => {
     fetchMock.mockImplementation(async (url) =>
-      String(url) === '/api/auth/logout'
-        ? resposta(204)
-        : resposta(200, { id: 1, email: 'ana@exemplo.com' }),
+      String(url) === '/api/auth/logout' ? resposta(204) : respostaDaMesa(String(url)),
     )
     renderizar('/')
 
