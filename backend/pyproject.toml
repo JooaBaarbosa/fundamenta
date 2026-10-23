@@ -16,6 +16,7 @@ dependencies = [
     "pyjwt",
     "anthropic",
     "sentence-transformers",
+    "torch",
     "tqdm",
     "email-validator>=2.3.0",
 ]
@@ -37,6 +38,14 @@ dev = [
     "ruff",
     "pyright",
 ]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.ruff]
 line-length = 100
