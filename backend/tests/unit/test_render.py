@@ -1,5 +1,5 @@
 from fundamenta.agent.prompts import ESQUEMA_ANALISE
-from fundamenta.agent.render import analise_para_markdown
+from fundamenta.agent.render import analise_para_markdown, textos_citados
 
 ANALISE = {
     "fatos_relevantes": ["Empregada demitida grávida."],
@@ -38,6 +38,15 @@ def test_render():
 def test_render_normaliza_citacoes():
     analise = {**ANALISE, "riscos_e_contrapontos": [{"texto": "R.", "citacoes": ["[T3]", "4"]}]}
     assert "- R. [T3] [T4]" in analise_para_markdown(analise)
+
+
+def test_textos_citados_para_o_verificador():
+    analise = {**ANALISE, "riscos_e_contrapontos": [{"texto": "R.", "citacoes": ["4"]}]}
+    assert textos_citados(analise) == [
+        "A gestante tem estabilidade. [T5]",
+        "Desconhecimento não afasta. [T9] [T10]",
+        "R. [T4]",
+    ]
 
 
 def _objetos(esquema: dict):

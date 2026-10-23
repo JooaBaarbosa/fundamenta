@@ -1,0 +1,111 @@
+{
+  "titulo": "Gestante — contrato de experiência",
+  "mensagem_usuario": "Minha cliente foi contratada por uma rede de lojas como auxiliar administrativa, com contrato de experiência de 90 dias. No último dia do contrato, a empresa comunicou que não haveria efetivação e encerrou o vínculo. Duas semanas depois, ela descobriu que estava grávida; o ultrassom estima cerca de seis semanas de gestação na data do desligamento. Nem ela nem a empresa sabiam da gravidez quando o contrato terminou. Ela quer saber se pode voltar ao emprego ou se tem direito a alguma indenização.",
+  "analise": {
+    "fatos_relevantes": [
+      "Admissão por contrato de experiência de 90 dias, como auxiliar administrativa.",
+      "Extinção do vínculo no último dia do contrato, por decisão da empresa de não efetivar a empregada.",
+      "Gravidez descoberta cerca de duas semanas após o desligamento; o ultrassom estima cerca de seis semanas de gestação na data da extinção do contrato.",
+      "Nem a empregada nem a empresa sabiam da gravidez no momento do desligamento."
+    ],
+    "questoes_juridicas": [
+      {
+        "questao": "A empregada gestante admitida por contrato de experiência tem direito à estabilidade provisória?",
+        "fundamentos": [
+          {
+            "afirmacao": "O ADCT veda a dispensa arbitrária ou sem justa causa da empregada gestante desde a confirmação da gravidez até cinco meses após o parto.",
+            "citacoes": ["urn:lex:br:federal:constituicao:1988-10-05;1988#adct:art. 10"]
+          },
+          {
+            "afirmacao": "A CLT garante essa estabilidade quando a gravidez é confirmada no curso do contrato de trabalho, ainda que durante o aviso prévio trabalhado ou indenizado.",
+            "citacoes": ["urn:lex:br:federal:decreto.lei:1943-05-01;5452#art. 391-a"]
+          },
+          {
+            "afirmacao": "A Constituição protege a relação de emprego contra despedida arbitrária ou sem justa causa; a garantia do ADCT é a regra transitória que concretiza essa proteção para a gestante.",
+            "citacoes": [
+              "urn:lex:br:federal:constituicao:1988-10-05;1988#art. 7",
+              "urn:lex:br:federal:constituicao:1988-10-05;1988#adct:art. 10"
+            ]
+          }
+        ],
+        "jurisprudencia": [
+          {
+            "tese": "O TST reconhece à empregada gestante a estabilidade provisória mesmo na hipótese de admissão mediante contrato por tempo determinado (item III da súmula); a redação anterior, que excluía expressamente o contrato de experiência, foi alterada em 2012.",
+            "citacoes": ["jur:tst:sumula:244#integral"]
+          }
+        ]
+      },
+      {
+        "questao": "O desconhecimento da gravidez, pela empresa e pela própria empregada, afasta o direito?",
+        "fundamentos": [
+          {
+            "afirmacao": "A garantia constitucional é contada a partir da confirmação da gravidez e não condiciona a proteção à comunicação prévia ao empregador.",
+            "citacoes": ["urn:lex:br:federal:constituicao:1988-10-05;1988#adct:art. 10"]
+          }
+        ],
+        "jurisprudencia": [
+          {
+            "tese": "O STF fixou, em repercussão geral, que a estabilidade da gestante exige apenas a anterioridade da gravidez à dispensa sem justa causa.",
+            "citacoes": ["jur:stf:tema-de-repercussao-geral:497#integral"]
+          },
+          {
+            "tese": "Para o TST, o desconhecimento do estado gravídico pelo empregador não afasta o direito ao pagamento da indenização decorrente da estabilidade (item I da súmula).",
+            "citacoes": ["jur:tst:sumula:244#integral"]
+          }
+        ]
+      },
+      {
+        "questao": "Cabe reintegração ou apenas indenização?",
+        "fundamentos": [
+          {
+            "afirmacao": "O período de estabilidade vai da confirmação da gravidez até cinco meses após o parto e delimita tanto a reintegração quanto a indenização substitutiva.",
+            "citacoes": ["urn:lex:br:federal:constituicao:1988-10-05;1988#adct:art. 10"]
+          }
+        ],
+        "jurisprudencia": [
+          {
+            "tese": "A garantia de emprego só autoriza a reintegração se esta ocorrer durante o período de estabilidade; do contrário, restringe-se aos salários e demais direitos correspondentes ao período (item II da súmula do TST).",
+            "citacoes": ["jur:tst:sumula:244#integral"]
+          }
+        ]
+      }
+    ],
+    "teses_possiveis": [
+      "Nulidade da extinção do contrato e reintegração da empregada, com pagamento dos salários desde o desligamento, enquanto durar o período de estabilidade.",
+      "Subsidiariamente, ou se o período de estabilidade já tiver terminado, indenização substitutiva correspondente aos salários e demais direitos desde a extinção do contrato até cinco meses após o parto.",
+      "Irrelevância do desconhecimento da gravidez por ambas as partes, bastando que a concepção seja anterior à extinção do contrato."
+    ],
+    "riscos_e_contrapontos": [
+      {
+        "texto": "A empresa tende a sustentar que o término do contrato de experiência no prazo ajustado não é dispensa sem justa causa, expressão usada na tese do STF, e que por isso a estabilidade não se aplicaria. O item III da súmula do TST responde a esse argumento, mas ele deve ser enfrentado já na petição inicial.",
+        "citacoes": [
+          "jur:stf:tema-de-repercussao-geral:497#integral",
+          "jur:tst:sumula:244#integral"
+        ]
+      },
+      {
+        "texto": "A anterioridade da gravidez depende da data estimada da concepção; uma estimativa imprecisa do ultrassom pode ser contestada.",
+        "citacoes": [
+          "jur:stf:tema-de-repercussao-geral:497#integral",
+          "urn:lex:br:federal:constituicao:1988-10-05;1988#adct:art. 10"
+        ]
+      },
+      {
+        "texto": "Se a ação for proposta depois de encerrado o período de estabilidade, o pedido tende a se limitar à indenização, sem reintegração.",
+        "citacoes": ["jur:tst:sumula:244#integral"]
+      }
+    ],
+    "informacoes_faltantes": [
+      "Cópia do contrato de experiência e de eventual prorrogação, com as datas de início e de término.",
+      "Laudo do ultrassom com a idade gestacional e a data estimada da concepção.",
+      "Termo de rescisão e comprovantes das verbas pagas.",
+      "Se a empregada deseja voltar ao emprego ou prefere apenas a indenização."
+    ],
+    "proximos_passos": [
+      "Reunir os documentos e, se possível, obter um segundo exame que confirme a idade gestacional.",
+      "Comunicar a gravidez à empresa por escrito, solicitando a reintegração.",
+      "Sem acordo, ajuizar reclamação trabalhista com pedido de reintegração e, sucessivamente, de indenização substitutiva, de preferência ainda durante o período de estabilidade.",
+      "Observar o prazo de dois anos após a extinção do contrato para propor a ação."
+    ]
+  }
+}
