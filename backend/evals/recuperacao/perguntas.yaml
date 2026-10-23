@@ -1,0 +1,332 @@
+# Perguntas de avaliação da recuperação (Task 20). Alvos: "{urn}#{rotulo_chave}".
+# Conferidas offline com verificar_alvos.py contra o corpus; rascunho a ser revisado pelo usuário.
+
+- id: civ-01
+  pergunta: Em quanto tempo prescreve a pretensão de reparação civil por um dano sofrido?
+  alvos:
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 206
+  area: civil
+- id: civ-02
+  pergunta: A partir de que idade a pessoa deixa de ser incapaz e pode praticar sozinha os atos da vida
+    civil?
+  alvos:
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 5
+  area: civil
+- id: civ-03
+  pergunta: Moro há mais de cinco anos, sem interrupção nem oposição, em um apartamento urbano de até
+    250 m² que usei como minha moradia e não tenho outro imóvel. Posso adquirir a propriedade por usucapião?
+  alvos:
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 1240
+  - urn:lex:br:federal:constituicao:1988-10-05;1988#art. 183
+  area: civil
+- id: civ-04
+  pergunta: Quem causa dano a outra pessoa por ato ilícito é obrigado a indenizar?
+  alvos:
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 186
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 927
+  area: civil
+- id: civ-05
+  pergunta: O cachorro do meu vizinho escapou do quintal e mordeu meu filho na rua. O dono tem que pagar
+    o tratamento?
+  alvos:
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 936
+  area: civil
+- id: civ-06
+  pergunta: Comprei um terreno, paguei tudo e o vendedor não quer fazer a escritura nem entregar o imóvel.
+    Posso desfazer o negócio e pedir perdas e danos?
+  alvos:
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 475
+  area: civil
+- id: pc-01
+  pergunta: Qual é o prazo para o réu apresentar contestação e de quando ele começa a contar?
+  alvos:
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 335
+  area: processo civil
+- id: pc-02
+  pergunta: Qual o prazo e quais são as hipóteses de cabimento do recurso de apelação contra a sentença?
+  alvos:
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 1009
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 1003
+  area: processo civil
+- id: pc-03
+  pergunta: Quais requisitos o juiz deve verificar para conceder a tutela de urgência?
+  alvos:
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 300
+  area: processo civil
+- id: pc-04
+  pergunta: Como são fixados os honorários advocatícios devidos pelo vencido na sentença?
+  alvos:
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 85
+  area: processo civil
+- id: pc-05
+  pergunta: O salário do devedor pode ser penhorado na execução de dívida comum?
+  alvos:
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 833
+  area: processo civil
+- id: pc-06
+  pergunta: Recebi uma citação com data de audiência de conciliação, mas não quero comparecer. Posso deixar
+    de ir ou sou punido?
+  alvos:
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 334
+  area: processo civil
+- id: tr-01
+  pergunta: Quais são as hipóteses de justa causa para o empregador rescindir o contrato de trabalho?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1943-05-01;5452#art. 482
+  area: trabalho
+- id: tr-02
+  pergunta: A empregada que engravida durante o contrato tem estabilidade, mesmo que o empregador não
+    soubesse da gravidez na demissão?
+  alvos:
+  - urn:lex:br:federal:constituicao:1988-10-05;1988#adct:art. 10
+  - jur:tst:sumula:244#integral
+  area: trabalho
+- id: tr-03
+  pergunta: Qual é o limite de horas extras por dia e o adicional mínimo que o empregado deve receber?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1943-05-01;5452#art. 59
+  area: trabalho
+- id: tr-04
+  pergunta: Depois de 12 meses de trabalho, quantos dias de férias o empregado tem direito, conforme o
+    número de faltas?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1943-05-01;5452#art. 130
+  area: trabalho
+- id: tr-05
+  pergunta: Trabalhei dois anos numa loja todos os dias, recebendo salário fixo e cumprindo ordens do
+    dono, mas nunca assinaram minha carteira. Isso conta como emprego?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1943-05-01;5452#art. 3
+  area: trabalho
+- id: tr-06
+  pergunta: Fui mandado embora sem justa causa. O patrão precisa me avisar com antecedência ou me pagar
+    o aviso prévio?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1943-05-01;5452#art. 487
+  area: trabalho
+- id: co-01
+  pergunta: O consumidor pode desistir de uma compra feita pela internet? Em quanto tempo?
+  alvos:
+  - urn:lex:br:federal:lei:1990-09-11;8078#art. 49
+  area: consumidor
+- id: co-02
+  pergunta: Qual o prazo para o fornecedor sanar o vício de qualidade do produto e o que o consumidor
+    pode exigir se isso não ocorrer?
+  alvos:
+  - urn:lex:br:federal:lei:1990-09-11;8078#art. 18
+  area: consumidor
+- id: co-03
+  pergunta: O fabricante responde pelos danos causados por defeito de segurança do produto, independentemente
+    de culpa?
+  alvos:
+  - urn:lex:br:federal:lei:1990-09-11;8078#art. 12
+  area: consumidor
+- id: co-04
+  pergunta: 'Cobrança indevida de dívida paga: o consumidor tem direito a receber o valor em dobro?'
+  alvos:
+  - urn:lex:br:federal:lei:1990-09-11;8078#art. 42
+  area: consumidor
+- id: co-05
+  pergunta: Meu nome foi para o cadastro de inadimplentes sem que ninguém me avisasse antes. O que diz
+    a lei sobre a comunicação ao consumidor?
+  alvos:
+  - urn:lex:br:federal:lei:1990-09-11;8078#art. 43
+  - jur:stj:sumula:359#integral
+  area: consumidor
+- id: co-06
+  pergunta: Em que situações o juiz pode inverter o ônus da prova a favor do consumidor?
+  alvos:
+  - urn:lex:br:federal:lei:1990-09-11;8078#art. 6
+  area: consumidor
+- id: pe-01
+  pergunta: Quais os requisitos da legítima defesa que excluem a ilicitude do fato?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1940-12-07;2848#art. 25
+  area: penal
+- id: pe-02
+  pergunta: Qual a pena de quem subtrai coisa alheia móvel para si ou para outra pessoa?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1940-12-07;2848#art. 155
+  area: penal
+- id: pe-03
+  pergunta: Como é punido quem engana alguém para obter vantagem ilícita em prejuízo dela, por fraude?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1940-12-07;2848#art. 171
+  area: penal
+- id: pe-04
+  pergunta: Um conhecido me xingou e espalhou mentiras sobre mim nas redes sociais. Posso processá-lo
+    criminalmente?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1940-12-07;2848#art. 139
+  - urn:lex:br:federal:decreto.lei:1940-12-07;2848#art. 140
+  area: penal
+- id: pe-05
+  pergunta: Como se calcula a prescrição da pretensão punitiva antes da sentença?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1940-12-07;2848#art. 109
+  area: penal
+- id: pe-06
+  pergunta: Dois homens me abordaram na rua, ameaçaram com uma faca e levaram meu celular. Que crime é
+    esse e qual a pena?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1940-12-07;2848#art. 157
+  area: penal
+- id: pp-01
+  pergunta: Quais são os requisitos para a decretação da prisão preventiva?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1941-10-03;3689#art. 312
+  area: processo penal
+- id: pp-02
+  pergunta: O que o juiz deve fazer ao receber o auto de prisão em flagrante?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1941-10-03;3689#art. 310
+  area: processo penal
+- id: pp-03
+  pergunta: Quando cabe habeas corpus?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1941-10-03;3689#art. 647
+  area: processo penal
+- id: pp-04
+  pergunta: O acusado tem direito de ficar em silêncio durante o interrogatório?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1941-10-03;3689#art. 186
+  area: processo penal
+- id: pp-05
+  pergunta: Meu filho foi preso em flagrante ontem à noite. Ele pode responder ao processo em liberdade?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1941-10-03;3689#art. 310
+  - urn:lex:br:federal:decreto.lei:1941-10-03;3689#art. 319
+  area: processo penal
+- id: pp-06
+  pergunta: Qual o prazo para a vítima oferecer queixa-crime a partir do conhecimento de quem é o autor
+    do crime?
+  alvos:
+  - urn:lex:br:federal:decreto.lei:1941-10-03;3689#art. 38
+  area: processo penal
+- id: tb-01
+  pergunta: Em quanto tempo prescreve a ação para cobrança do crédito tributário?
+  alvos:
+  - urn:lex:br:federal:lei:1966-10-25;5172#art. 174
+  area: tributário
+- id: tb-02
+  pergunta: Qual o prazo de decadência para a Fazenda constituir o crédito tributário por lançamento?
+  alvos:
+  - urn:lex:br:federal:lei:1966-10-25;5172#art. 173
+  area: tributário
+- id: tb-03
+  pergunta: O que é fato gerador da obrigação tributária principal?
+  alvos:
+  - urn:lex:br:federal:lei:1966-10-25;5172#art. 114
+  area: tributário
+- id: tb-04
+  pergunta: Quais hipóteses suspendem a exigibilidade do crédito tributário?
+  alvos:
+  - urn:lex:br:federal:lei:1966-10-25;5172#art. 151
+  area: tributário
+- id: tb-05
+  pergunta: Paguei um imposto duas vezes por engano. Posso pedir o dinheiro de volta e até quando?
+  alvos:
+  - urn:lex:br:federal:lei:1966-10-25;5172#art. 165
+  - urn:lex:br:federal:lei:1966-10-25;5172#art. 168
+  area: tributário
+- id: tb-06
+  pergunta: Qual o prazo para o executado oferecer embargos na execução fiscal?
+  alvos:
+  - urn:lex:br:federal:lei:1980-09-22;6830#art. 16
+  area: tributário
+- id: cf-01
+  pergunta: Em que casos se concede mandado de segurança?
+  alvos:
+  - urn:lex:br:federal:constituicao:1988-10-05;1988#art. 5
+  area: constitucional
+- id: cf-02
+  pergunta: Quais direitos a Constituição assegura aos trabalhadores urbanos e rurais, como décimo terceiro
+    e férias com adicional?
+  alvos:
+  - urn:lex:br:federal:constituicao:1988-10-05;1988#art. 7
+  area: constitucional
+- id: cf-03
+  pergunta: A Constituição garante a liberdade de manifestação do pensamento e proíbe a censura?
+  alvos:
+  - urn:lex:br:federal:constituicao:1988-10-05;1988#art. 5
+  - urn:lex:br:federal:constituicao:1988-10-05;1988#art. 220
+  area: constitucional
+- id: cf-04
+  pergunta: Quais são as competências originárias do Supremo Tribunal Federal?
+  alvos:
+  - urn:lex:br:federal:constituicao:1988-10-05;1988#art. 102
+  area: constitucional
+- id: cf-05
+  pergunta: A polícia me prendeu na rua sem mandado e sem eu estar cometendo crime. Isso é permitido?
+  alvos:
+  - urn:lex:br:federal:constituicao:1988-10-05;1988#art. 5
+  area: constitucional
+- id: cf-06
+  pergunta: A nomeação de parente do administrador para cargo em comissão na administração pública é nepotismo
+    vedado?
+  alvos:
+  - jur:stf:sumula-vinculante:13#integral
+  - urn:lex:br:federal:constituicao:1988-10-05;1988#art. 37
+  area: constitucional
+- id: fa-01
+  pergunta: Parentes podem pedir alimentos uns aos outros? Como se fixa o valor?
+  alvos:
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 1694
+  area: família
+- id: fa-02
+  pergunta: Como funciona a guarda compartilhada dos filhos quando os pais se separam?
+  alvos:
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 1583
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 1584
+  area: família
+- id: fa-03
+  pergunta: Qual é o regime de bens do casamento se os noivos nada combinarem antes?
+  alvos:
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 1640
+  - urn:lex:br:federal:lei:2002-01-10;10406#art. 1658
+  area: família
+- id: fa-04
+  pergunta: Quero adotar uma criança. Quais são as exigências para poder adotar?
+  alvos:
+  - urn:lex:br:federal:lei:1990-07-13;8069#art. 42
+  area: família
+- id: fa-05
+  pergunta: Meu ex-marido está há meses sem pagar a pensão dos filhos. Ele pode ser preso?
+  alvos:
+  - urn:lex:br:federal:lei:2015-03-16;13105#art. 528
+  area: família
+- id: fa-06
+  pergunta: Meu companheiro me ameaça e me agride em casa. Que medidas a Justiça pode tomar para me proteger?
+  alvos:
+  - urn:lex:br:federal:lei:2006-08-07;11340#art. 22
+  area: família
+- id: pv-01
+  pergunta: Quando é devida aposentadoria por invalidez ao segurado?
+  alvos:
+  - urn:lex:br:federal:lei:1991-07-24;8213#art. 42
+  area: previdenciário
+- id: pv-02
+  pergunta: Quem tem direito ao auxílio por incapacidade temporária e a partir de quando?
+  alvos:
+  - urn:lex:br:federal:lei:1991-07-24;8213#art. 59
+  area: previdenciário
+- id: pv-03
+  pergunta: Quem tem direito a pensão por morte e a partir de que data ela é paga?
+  alvos:
+  - urn:lex:br:federal:lei:1991-07-24;8213#art. 74
+  area: previdenciário
+- id: pv-04
+  pergunta: Como é paga a licença-maternidade à segurada da previdência?
+  alvos:
+  - urn:lex:br:federal:lei:1991-07-24;8213#art. 71
+  area: previdenciário
+- id: pv-05
+  pergunta: Trabalhei na roça a vida inteira, em regime de economia familiar. Posso me aposentar por idade?
+  alvos:
+  - urn:lex:br:federal:lei:1991-07-24;8213#art. 48
+  area: previdenciário
+- id: pv-06
+  pergunta: Parei de contribuir para o INSS há uns meses. Ainda sou considerado segurado?
+  alvos:
+  - urn:lex:br:federal:lei:1991-07-24;8213#art. 15
+  area: previdenciário
