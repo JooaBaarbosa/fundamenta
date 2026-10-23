@@ -22,6 +22,16 @@ def _secao(titulo: str, corpo: list[str], nivel: int = 2) -> list[str]:
     return [f"{'#' * nivel} {titulo}", "", *corpo, ""]
 
 
+def textos_citados(analise: dict) -> list[str]:
+    """Cada afirmação/tese/risco seguida de seus ids `[T…]`, para o verificador de citações."""
+    itens: list[tuple[str, list[str]]] = []
+    for questao in analise["questoes_juridicas"]:
+        itens += [(i["afirmacao"], i["citacoes"]) for i in questao["fundamentos"]]
+        itens += [(i["tese"], i["citacoes"]) for i in questao["jurisprudencia"]]
+    itens += [(i["texto"], i["citacoes"]) for i in analise["riscos_e_contrapontos"]]
+    return [" ".join([texto, *(_citacao(c) for c in citacoes)]) for texto, citacoes in itens]
+
+
 def analise_para_markdown(analise: dict) -> str:
     linhas = _secao("Fatos relevantes", _lista(analise["fatos_relevantes"]))
     for n, questao in enumerate(analise["questoes_juridicas"], start=1):

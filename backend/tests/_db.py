@@ -1,6 +1,16 @@
 """Utilitários de banco para os testes de integração."""
 
 from sqlalchemy import Engine, text
+from sqlalchemy.orm import Session
+
+from fundamenta.apelidos import carregar_apelidos
+from fundamenta.embeddings import FakeEmbedder
+from fundamenta.retrieval.busca import Acervo
+
+
+def acervo_de_teste(sessao: Session) -> Acervo:
+    """Acervo sobre as fixtures ingeridas, com o mesmo embedder falso da ingestão."""
+    return Acervo(sessao, FakeEmbedder(), carregar_apelidos())
 
 
 def truncar(engine: Engine, schemas: tuple[str, ...] = ("app", "acervo")) -> None:

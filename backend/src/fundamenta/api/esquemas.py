@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -51,3 +51,44 @@ class MensagemOut(BaseModel):
     custo_usd: Decimal
     status: str
     criado_em: datetime
+
+
+class MensagemIn(BaseModel):
+    # o limite de tamanho é validado no serviço, com mensagem própria (422)
+    texto: str = Field(min_length=1)
+    modo: Literal["pergunta", "caso"]
+    aprofundado: bool = False
+
+
+class TrechoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    norma_urn: str
+    titulo_norma: str
+    rotulo: str
+    rotulo_chave: str
+    caminho: str
+    texto: str
+    revogado: bool
+    fonte_url: str
+    tipo_fonte: Literal["legislacao", "jurisprudencia"]
+    tribunal: str | None
+
+
+class TrechoComAvisoOut(TrechoOut):
+    aviso: str
+
+
+class VizinhosOut(BaseModel):
+    anterior: TrechoOut | None
+    proximo: TrechoOut | None
+
+
+class UsoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    usado_usuario: Decimal
+    teto_usuario: Decimal
+    usado_global: Decimal
+    teto_global: Decimal

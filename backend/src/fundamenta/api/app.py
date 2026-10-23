@@ -7,7 +7,8 @@ from pathlib import Path
 from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-from fundamenta.api.rotas import auth, casos
+from fundamenta.api.rotas import acervo, auth, casos, mensagens, uso
+from fundamenta.api.servico_mensagens import Ativos
 from fundamenta.config import Settings, get_settings
 from fundamenta.db import criar_engine, fabrica_sessao
 
@@ -38,10 +39,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Fundamenta", lifespan=lifespan)
     app.state.settings = settings
     app.state.fabrica = fabrica_sessao(engine)
+    app.state.ativos = Ativos()
 
     api = APIRouter(prefix="/api")
     api.include_router(auth.router)
     api.include_router(casos.router)
+    api.include_router(mensagens.router)
+    api.include_router(acervo.router)
+    api.include_router(uso.router)
     app.include_router(api)
 
     if (settings.static_dir / "index.html").is_file():
