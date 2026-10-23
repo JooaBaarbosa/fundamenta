@@ -15,5 +15,21 @@ services:
       timeout: 5s
       retries: 10
 
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://fundamenta:fundamenta@db:5432/fundamenta
+    ports:
+      - "8000:8000"
+    volumes:
+      - hf-cache:/hf-cache
+      # Acervo (clone de ctresb/leis) somente leitura, se existir ao lado do projeto.
+      - ../_fontes/leis:/acervo:ro
+
 volumes:
   pgdata:
+  hf-cache:

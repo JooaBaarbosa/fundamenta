@@ -55,6 +55,15 @@ def test_login_correto_define_cookie(cliente: TestClient):
     assert cliente.get("/api/auth/eu").status_code == 200
 
 
+def test_login_aceita_dominio_reservado_do_usuario_demo(cliente: TestClient):
+    """O seed usa `demo@fundamenta.local`; o login não valida o domínio, só confere credenciais."""
+    r = cliente.post(
+        "/api/auth/login", json={"email": "demo@fundamenta.local", "senha": "demo-fundamenta"}
+    )
+    assert r.status_code == 401
+    assert r.json()["detail"] == "E-mail ou senha inválidos."
+
+
 def test_eu_sem_e_com_cookie(cliente: TestClient):
     assert cliente.get("/api/auth/eu").status_code == 401
     _registrar(cliente)
