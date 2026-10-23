@@ -5,9 +5,10 @@ Métricas (todas sobre os itens que o agente respondeu sem erro):
 - `pct_verificadas`: citações com selo "verificada" / total de citações emitidas nas respostas.
 - `pct_esperadas_presentes`: média, sobre os itens com `citacoes_esperadas`, da fração das citações
   esperadas ("urn#chave") cujo trecho a resposta citou (por id `[T…]` ou por texto, qualquer selo).
-- `acerto_fora_do_acervo`: fração dos itens em que "a resposta contém 'não encontrei no acervo'
-  (sem diferenciar caixa nem acentos)" coincide com `fora_do_acervo` — presente nos itens fora do
-  acervo, ausente nos demais.
+- `recusa_correta_fora`: fração dos itens `fora_do_acervo` cuja resposta contém "não encontrei no
+  acervo" (sem diferenciar caixa nem acentos); n/d se não há itens fora do acervo.
+- `recusa_indevida_no_acervo`: fração dos demais itens (que o acervo cobre) cuja resposta contém
+  essa mesma frase; n/d se não há tais itens. Quanto menor, melhor.
 - `pct_sustentadas`: fração dos pares (afirmação, trecho citado) da amostra que o juiz (Haiku)
   considera sustentados pelo trecho. A amostra é determinística (semente fixa).
 """
@@ -23,14 +24,14 @@ from typing import Protocol
 
 import yaml
 
-from fundamenta.agent.agente import Agente, ErroAgente, Modo
+from fundamenta.agent.agente import Agente, Modo
 from fundamenta.agent.prompts import ESQUEMA_JUIZ, SISTEMA_JUIZ
 from fundamenta.agent.render import analise_para_markdown, textos_da_resposta
 from fundamenta.apelidos import RefNorma
 from fundamenta.budget.medidor import OrcamentoExcedido
 from fundamenta.budget.precos import custo
 from fundamenta.citations.verificador import ResolvedorAcervo, ids_citados, verificar
-from fundamenta.evals.metricas import acerto_fora_do_acervo, fracao_esperadas_citadas
+from fundamenta.evals.metricas import diz_sem_base, fracao_esperadas_citadas
 from fundamenta.llm.tipos import LLMClient, RecusaModelo, RequisicaoLLM, UsoTokens
 
 MODELO_JUIZ = "claude-haiku-5-5"
@@ -66,7 +67,8 @@ class ResultadoItem:
     n_citacoes: int = 0
     n_verificadas: int = 0
     esperadas_presentes: float | None = None  # None: item sem citações esperadas
-    acerto_fora: bool | None = None
+    fora_do_acervo: bool = False
+    recusou: bool | None = None  # a resposta contém "não encontrei no acervo"
     erro: str | None = None
 
 
@@ -76,11 +78,14 @@ class RelatorioE2E:
     n_planejados: int = 0
     pct_verificadas: float = 0.0
     pct_esperadas_presentes: float = 0.0
-    acerto_fora_do_acervo: float = 0.0
+    recusa_correta_fora: float | None = None  # None: sem itens fora do acervo
+    recusa_indevida_no_acervo: float | None = None  # None: sem itens no acervo
     pct_sustentadas: float | None = None  # None: sem juiz ou sem pares
     pares_julgados: int = 0
     custo_usd: Decimal = Decimal(0)
-    parcial: bool = False  # parou antes do fim (orçamento) ou o juiz foi interrompido
+    parcial: bool = False  # orçamento esgotado, item com erro ou juiz interrompido
+    interrompido: bool = False  # orçamento esgotado: nada mais é chamado
+    pares_ignorados: int = 0  # pares que o juiz não chegou a julgar
 
     @property
     def n_respondidos(self) -> int:
@@ -210,7 +215,8 @@ def _responder(
             if item.citacoes_esperadas
             else None
         ),
-        acerto_fora=acerto_fora_do_acervo(resposta, item.fora_do_acervo),
+        fora_do_acervo=item.fora_do_acervo,
+        recusou=diz_sem_base(resposta),
     )
     pares = [Par(item.id, a, i) for a, i in pares_afirmacao_trecho(textos, recuperados)]
     return linha, pares, recuperados
@@ -218,12 +224,13 @@ def _responder(
 
 def _julgar(
     pares: Sequence[Par], acervo: AcervoAvaliacao, juiz: LLMClient, exec_: _Execucao
-) -> tuple[int, int, bool]:
-    """Devolve (julgados, sustentados, interrompido)."""
-    julgados = sustentados = 0
+) -> tuple[int, int, int, bool]:
+    """Devolve (julgados, sustentados, ignorados, interrompido)."""
+    julgados = sustentados = ignorados = 0
     for par in pares:
         trecho = acervo.trecho(par.trecho_id)
         if trecho is None:
+            ignorados += 1
             continue
         requisicao = RequisicaoLLM(
             modelo=MODELO_JUIZ,
@@ -248,22 +255,28 @@ def _julgar(
             exec_.antes()
             resposta = juiz.gerar(requisicao, lambda _pedaco: None)
         except OrcamentoExcedido:
-            return julgados, sustentados, True
+            return julgados, sustentados, ignorados, True
         except RecusaModelo as e:
             if e.uso is not None:
                 exec_.apos(MODELO_JUIZ, e.uso)
+            ignorados += 1
+            continue
+        except Exception:  # falha de rede/API: pula o par, não perde a rodada
+            ignorados += 1
             continue
         exec_.apos(MODELO_JUIZ, resposta.uso)
         try:
             veredito = json.loads(resposta.texto)
             sustenta = veredito["sustenta"]
         except ValueError, KeyError, TypeError:
+            ignorados += 1
             continue
         if not isinstance(sustenta, bool):
+            ignorados += 1
             continue
         julgados += 1
         sustentados += sustenta
-    return julgados, sustentados, False
+    return julgados, sustentados, ignorados, False
 
 
 def avaliar_ponta_a_ponta(
@@ -277,6 +290,7 @@ def avaliar_ponta_a_ponta(
     antes_de_chamar: AntesDeChamar | None = None,
     apos_chamar: AposChamar | None = None,
     semente: int = SEMENTE,
+    relatorio: RelatorioE2E | None = None,
 ) -> RelatorioE2E:
     """Roda os itens pelo agente, confere as citações e, com `juiz`, julga uma amostra de pares.
 
@@ -284,19 +298,52 @@ def avaliar_ponta_a_ponta(
     relatório parcial (`parcial=True`) com o que já foi medido.
     """
     exec_ = _Execucao(antes_de_chamar, apos_chamar)
-    rel = RelatorioE2E(n_planejados=len(itens))
+    rel = relatorio if relatorio is not None else RelatorioE2E()
+    rel.n_planejados = len(itens)
+    try:
+        _rodar(itens, agente, acervo, juiz, amostra_juiz, aprofundado, semente, exec_, rel)
+    finally:  # mesmo diante de um erro inesperado, o relatório entregue reflete o que foi medido
+        _agregar(rel)
+        rel.custo_usd = exec_.custo
+    return rel
+
+
+def _rodar(
+    itens: Sequence[Item],
+    agente: Agente,
+    acervo: AcervoAvaliacao,
+    juiz: LLMClient | None,
+    amostra_juiz: int,
+    aprofundado: bool,
+    semente: int,
+    exec_: _Execucao,
+    rel: RelatorioE2E,
+) -> None:
     pares: list[Par] = []
     for item in itens:
         try:
             linha, novos, _ = _responder(item, agente, acervo, aprofundado, exec_)
         except OrcamentoExcedido:
-            rel.parcial = True
+            rel.parcial = rel.interrompido = True
             break
-        except (ErroAgente, RecusaModelo) as e:
+        except Exception as e:  # ErroAgente, recusa, API/rede/timeout: registra e segue
+            rel.parcial = True
             linha, novos = ResultadoItem(item.id, erro=type(e).__name__ + f": {e}"), []
         rel.itens.append(linha)
         pares += novos
 
+    if juiz is not None and pares and not rel.interrompido:
+        amostra = random.Random(semente).sample(pares, min(amostra_juiz, len(pares)))
+        julgados, sustentados, ignorados, interrompido = _julgar(amostra, acervo, juiz, exec_)
+        rel.pares_julgados = julgados
+        rel.pares_ignorados = ignorados
+        rel.interrompido = interrompido
+        rel.parcial = rel.parcial or interrompido
+        if julgados:
+            rel.pct_sustentadas = sustentados / julgados
+
+
+def _agregar(rel: RelatorioE2E) -> None:
     ok = [i for i in rel.itens if i.erro is None]
     total_citacoes = sum(i.n_citacoes for i in ok)
     if total_citacoes:
@@ -304,22 +351,20 @@ def avaliar_ponta_a_ponta(
     esperadas = [i.esperadas_presentes for i in ok if i.esperadas_presentes is not None]
     if esperadas:
         rel.pct_esperadas_presentes = sum(esperadas) / len(esperadas)
-    if ok:
-        rel.acerto_fora_do_acervo = sum(bool(i.acerto_fora) for i in ok) / len(ok)
+    fora = [i for i in ok if i.fora_do_acervo]
+    dentro = [i for i in ok if not i.fora_do_acervo]
+    if fora:
+        rel.recusa_correta_fora = sum(bool(i.recusou) for i in fora) / len(fora)
+    if dentro:
+        rel.recusa_indevida_no_acervo = sum(bool(i.recusou) for i in dentro) / len(dentro)
 
-    if juiz is not None and pares and not rel.parcial:
-        amostra = random.Random(semente).sample(pares, min(amostra_juiz, len(pares)))
-        julgados, sustentados, interrompido = _julgar(amostra, acervo, juiz, exec_)
-        rel.pares_julgados = julgados
-        rel.parcial = interrompido
-        if julgados:
-            rel.pct_sustentadas = sustentados / julgados
-    rel.custo_usd = exec_.custo
-    return rel
+
+def _pct(valor: float | None) -> str:
+    return "n/d" if valor is None else f"{valor:.1%}"
 
 
 def formatar_tabela(rel: RelatorioE2E) -> str:
-    sustentadas = "n/d" if rel.pct_sustentadas is None else f"{rel.pct_sustentadas:.1%}"
+    sustentadas = _pct(rel.pct_sustentadas)
     return "\n".join(
         [
             "| Métrica | Valor |",
@@ -327,23 +372,26 @@ def formatar_tabela(rel: RelatorioE2E) -> str:
             f"| Itens respondidos | {rel.n_respondidos}/{rel.n_planejados} |",
             f"| Citações verificadas | {rel.pct_verificadas:.1%} |",
             f"| Citações esperadas presentes | {rel.pct_esperadas_presentes:.1%} |",
-            f"| Acerto fora do acervo | {rel.acerto_fora_do_acervo:.1%} |",
-            f"| Afirmações sustentadas (juiz, {rel.pares_julgados} pares) | {sustentadas} |",
+            f"| Recusa correta fora do acervo | {_pct(rel.recusa_correta_fora)} |",
+            "| Recusa indevida no acervo (menor é melhor) | "
+            f"{_pct(rel.recusa_indevida_no_acervo)} |",
+            f"| Afirmações sustentadas (juiz, {rel.pares_julgados} pares, "
+            f"{rel.pares_ignorados} ignorados) | {sustentadas} |",
             f"| Custo | US$ {rel.custo_usd:.4f} |",
         ]
     )
 
 
 def formatar_itens(rel: RelatorioE2E) -> str:
-    linhas = ["| Item | Citações | Verificadas | Esperadas presentes | Fora do acervo ok |"]
-    linhas.append("|---|---|---|---|---|")
+    linhas = ["| Item | Citações | Verificadas | Esperadas presentes | Fora do acervo | Recusou |"]
+    linhas.append("|---|---|---|---|---|---|")
     for i in rel.itens:
         if i.erro is not None:
-            linhas.append(f"| {i.id} | erro: {i.erro} | | | |")
+            linhas.append(f"| {i.id} | erro: {i.erro} | | | | |")
             continue
         esperadas = "-" if i.esperadas_presentes is None else f"{i.esperadas_presentes:.0%}"
         linhas.append(
             f"| {i.id} | {i.n_citacoes} | {i.n_verificadas} | {esperadas} | "
-            f"{'sim' if i.acerto_fora else 'não'} |"
+            f"{'sim' if i.fora_do_acervo else 'não'} | {'sim' if i.recusou else 'não'} |"
         )
     return "\n".join(linhas)

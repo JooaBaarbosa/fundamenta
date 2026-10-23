@@ -9,14 +9,16 @@ from fundamenta.agent.ferramentas import ExecutorFerramentas
 from fundamenta.budget.medidor import OrcamentoExcedido
 from fundamenta.config import Settings
 from fundamenta.evals import cli
-from fundamenta.evals.metricas import acerto_fora_do_acervo, fracao_esperadas_citadas
+from fundamenta.evals.metricas import diz_sem_base, fracao_esperadas_citadas
 from fundamenta.evals.ponta_a_ponta import (
     CUSTO_ITEM_USD,
     Item,
+    RelatorioE2E,
     avaliar_ponta_a_ponta,
     carregar_itens,
     descrever_estimativa,
     estimar,
+    formatar_tabela,
     pares_afirmacao_trecho,
 )
 from fundamenta.llm.fake import FakeLLM
@@ -92,20 +94,89 @@ def test_metricas_batem_com_roteiro_conhecido():
     assert rel.custo_usd > 0 and not rel.parcial
 
 
-def test_fora_do_acervo_acerta_quando_a_resposta_diz_nao_encontrei():
+def test_recusa_separa_itens_fora_e_dentro_do_acervo():
     roteiro = [
         _final("Não encontrei no acervo base para responder sobre lei municipal."),
         _final("O prazo é de 15 dias [T1]."),
         _final("NAO ENCONTREI NO ACERVO nada."),
+        _final("O prazo é de 15 dias [T1]."),
     ]
-    itens = [_item("fora", fora=True), _item("dentro"), _item("errado")]
+    itens = [_item("fora", fora=True), _item("d1"), _item("d2"), _item("d3")]
     agente = Agente(FakeLLM(roteiro), ExecutorFerramentas(_acervo()), _settings())
 
     rel = avaliar_ponta_a_ponta(itens, agente, _acervo(), None)
 
-    acertos = {i.id: i.acerto_fora for i in rel.itens}
-    assert acertos == {"fora": True, "dentro": True, "errado": False}
-    assert rel.acerto_fora_do_acervo == pytest.approx(2 / 3)
+    assert {i.id: i.recusou for i in rel.itens} == {
+        "fora": True,
+        "d1": False,
+        "d2": True,
+        "d3": False,
+    }
+    assert rel.recusa_correta_fora == 1.0
+    assert rel.recusa_indevida_no_acervo == pytest.approx(1 / 3)
+
+
+def test_modelo_que_nunca_recusa_nao_pontua_em_itens_fora():
+    roteiro = [_final("Resposta sem recusa [T1].")] * 3
+    itens = [_item("fora", fora=True), _item("d1"), _item("d2")]
+    agente = Agente(FakeLLM(roteiro), ExecutorFerramentas(_acervo()), _settings())
+
+    rel = avaliar_ponta_a_ponta(itens, agente, _acervo(), None)
+
+    assert rel.recusa_correta_fora == 0.0
+    assert rel.recusa_indevida_no_acervo == 0.0
+
+
+def test_recusa_sem_itens_de_um_grupo_e_nd():
+    agente = Agente(FakeLLM([_final("Ok [T1].")]), ExecutorFerramentas(_acervo()), _settings())
+    rel = avaliar_ponta_a_ponta([_item("d1")], agente, _acervo(), None)
+    assert rel.recusa_correta_fora is None
+    assert "n/d" in formatar_tabela(rel)
+
+
+class LLMQuebrado:
+    """Levanta um erro genérico (rede/timeout) nas chamadas indicadas; as demais vêm do roteiro."""
+
+    def __init__(self, roteiro: list[RespostaLLM], quebrar_em: set[int]) -> None:
+        self._fake = FakeLLM(roteiro)
+        self._quebrar = quebrar_em
+        self.chamadas = 0
+
+    def gerar(self, req, ao_texto):
+        self.chamadas += 1
+        if self.chamadas in self._quebrar:
+            raise TimeoutError("sem resposta")
+        return self._fake.gerar(req, ao_texto)
+
+
+def test_erro_inesperado_no_agente_so_perde_o_item():
+    llm = LLMQuebrado([_busca(), _final("Primeiro [T1]."), _busca(), _final("Terceiro [T1].")], {3})
+    agente = Agente(llm, ExecutorFerramentas(_acervo()), _settings())
+
+    rel = avaliar_ponta_a_ponta([_item("a"), _item("b"), _item("c")], agente, _acervo(), None)
+
+    assert [i.id for i in rel.itens] == ["a", "b", "c"]
+    assert rel.itens[1].erro is not None and "TimeoutError" in rel.itens[1].erro
+    assert rel.parcial and not rel.interrompido
+    assert rel.n_respondidos == 2
+    assert rel.pct_verificadas == 1.0
+
+
+def test_erro_inesperado_no_juiz_pula_o_par_e_conta():
+    juiz = LLMQuebrado([_veredito(True)], {1})
+    agente = _agente([_busca(), _final("Primeira [T1]. Segunda [T2].")])
+
+    rel = avaliar_ponta_a_ponta([_item("p-1")], agente, _acervo(), juiz)
+
+    assert rel.pares_julgados == 1 and rel.pares_ignorados == 1
+    assert rel.pct_sustentadas == 1.0
+
+
+def test_relatorio_fornecido_e_preenchido_no_lugar():
+    pronto = RelatorioE2E()
+    agente = Agente(FakeLLM([_final("Ok [T1].")]), ExecutorFerramentas(_acervo()), _settings())
+    devolvido = avaliar_ponta_a_ponta([_item("a")], agente, _acervo(), None, relatorio=pronto)
+    assert devolvido is pronto and pronto.n_planejados == 1 and pronto.custo_usd > 0
 
 
 def test_juiz_julga_amostra_deterministica():
@@ -178,9 +249,9 @@ def test_pares_afirmacao_trecho_segmenta_por_citacao():
 
 
 def test_metricas_auxiliares():
-    assert acerto_fora_do_acervo("Não encontrei no acervo.", True)
-    assert not acerto_fora_do_acervo("Resposta normal.", True)
-    assert acerto_fora_do_acervo("Resposta normal.", False)
+    assert diz_sem_base("Não encontrei no acervo.")
+    assert diz_sem_base("NAO  ENCONTREI no   acervo")
+    assert not diz_sem_base("Resposta normal.")
     assert fracao_esperadas_citadas({"a", "b"}, {"a"}) == 0.5
     assert fracao_esperadas_citadas(set(), {"a"}) == 0.0
 

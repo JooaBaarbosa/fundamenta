@@ -80,6 +80,7 @@ def _ponta_a_ponta(args: argparse.Namespace) -> None:
         raise SystemExit("Configure ANTHROPIC_API_KEY para rodar a avaliação de ponta a ponta.")
     claude = ClaudeClient(settings.anthropic_api_key)
     engine = criar_engine(settings.database_url)
+    rel = ponta_a_ponta.RelatorioE2E()
     try:
         with fabrica_sessao(engine)() as sessao:
             medidor = Medidor(sessao, settings)
@@ -90,7 +91,7 @@ def _ponta_a_ponta(args: argparse.Namespace) -> None:
 
             acervo = Acervo(sessao, obter_embedder(args.embedding), carregar_apelidos())
             agente = Agente(claude, ExecutorFerramentas(acervo), settings)
-            rel = ponta_a_ponta.avaliar_ponta_a_ponta(
+            ponta_a_ponta.avaliar_ponta_a_ponta(
                 itens,
                 agente,
                 acervo,
@@ -99,13 +100,23 @@ def _ponta_a_ponta(args: argparse.Namespace) -> None:
                 aprofundado=args.modelo == "sonnet",
                 antes_de_chamar=lambda: medidor.verificar(None),
                 apos_chamar=apos,
+                relatorio=rel,
             )
+    except BaseException:
+        rel.parcial = True  # erro inesperado: o relatório do que foi medido ainda é gravado
+        raise
     finally:
         engine.dispose()
+        _escrever_relatorio_e2e(args, itens, rel)
 
+
+def _escrever_relatorio_e2e(
+    args: argparse.Namespace, itens: list[ponta_a_ponta.Item], rel: ponta_a_ponta.RelatorioE2E
+) -> None:
     hoje = date.today().isoformat()
     aviso = (
-        "\n> **Relatório parcial**: a avaliação parou antes do fim (orçamento esgotado).\n"
+        "\n> **Relatório parcial**: a avaliação não terminou (orçamento esgotado, erro em "
+        "algum item ou interrupção); as métricas cobrem só o que foi medido.\n"
         if rel.parcial
         else ""
     )
