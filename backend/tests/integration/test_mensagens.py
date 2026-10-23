@@ -373,10 +373,12 @@ def test_desconexao_ainda_grava(
         assert next(linhas).startswith("event: status")
         assert llm.entrou.wait(10)
     # cliente desconectou com o agente ainda esperando o LLM
-    assert [m.papel for m in _mensagens(fabrica, caso_id)] == ["usuario"]
+    # a resposta ainda não está concluída (só o marcador gravado junto do primeiro gasto)
+    assert [m.status for m in _mensagens(fabrica, caso_id)[1:]] in ([], ["erro"])
 
     llm.liberar.set()
     _aguardar(lambda: len(_mensagens(fabrica, caso_id)) == 2)
+    _aguardar(lambda: _mensagens(fabrica, caso_id)[1].status == "ok")
 
     assistente = _mensagens(fabrica, caso_id)[1]
     assert assistente.status == "ok" and assistente.custo_usd > 0
@@ -445,3 +447,36 @@ def test_atualiza_caso(ana: TestClient, caso_id: int, fabrica):
     _usar_llm(ana, FakeLLM([_final("Ok.")]))
     _enviar(ana, caso_id, "Pergunta?")
     assert ana.get("/api/casos").json()[0]["atualizado_em"] > antes
+
+
+def test_falha_apos_o_agente_preserva_o_uso(
+    ana: TestClient, caso_id: int, fabrica, monkeypatch: pytest.MonkeyPatch
+):
+    def quebra(*_args: object, **_kw: object):
+        raise RuntimeError("bug na verificação")
+
+    monkeypatch.setattr(servico_mensagens, "verificar", quebra)
+    _usar_llm(ana, FakeLLM([_final("Resposta.")]))
+
+    eventos = _eventos(_enviar(ana, caso_id, "Pergunta?").text)
+
+    assert _tipos(eventos) == ["delta", "erro", "done"]
+    assert eventos[1][1]["codigo"] == "interno"
+    _, assistente = _mensagens(fabrica, caso_id)
+    assert assistente.status == "erro" and assistente.custo_usd > 0
+    assert assistente.conteudo["erro"] == eventos[1][1]
+    assert [u.mensagem_id for u in _usos(fabrica)] == [assistente.id]
+    assert eventos[2][1]["mensagem_id"] == assistente.id
+
+
+def test_liberacao_tardia_nao_derruba_reserva_nova():
+    ativos = servico_mensagens.Ativos()
+    primeira = ativos.reservar(1)
+    assert primeira is not None and ativos.reservar(1) is None
+    ativos.liberar(1, primeira)
+    segunda = ativos.reservar(1)
+    assert segunda is not None
+    ativos.liberar(1, primeira)  # limpeza tardia do primeiro trabalho
+    assert 1 in ativos and ativos.reservar(1) is None
+    ativos.liberar(1, segunda)
+    assert 1 not in ativos
