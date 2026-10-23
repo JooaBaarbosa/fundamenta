@@ -45,19 +45,23 @@ class Ativos:
     """Usuários com uma mensagem em processamento (no máximo uma por usuário)."""
 
     def __init__(self) -> None:
-        self._ids: set[int] = set()
+        self._ids: dict[int, object] = {}
         self._trava = threading.Lock()
 
-    def reservar(self, usuario_id: int) -> bool:
+    def reservar(self, usuario_id: int) -> object | None:
+        """Reserva o usuário e devolve o token da reserva (`None` se já estiver ativo)."""
         with self._trava:
             if usuario_id in self._ids:
-                return False
-            self._ids.add(usuario_id)
-            return True
+                return None
+            token = object()
+            self._ids[usuario_id] = token
+            return token
 
-    def liberar(self, usuario_id: int) -> None:
+    def liberar(self, usuario_id: int, token: object) -> None:
+        """Libera só se a reserva ainda for a do `token` (liberação tardia não afeta outra)."""
         with self._trava:
-            self._ids.discard(usuario_id)
+            if self._ids.get(usuario_id) is token:
+                del self._ids[usuario_id]
 
     def __contains__(self, usuario_id: object) -> bool:
         with self._trava:
@@ -118,7 +122,8 @@ def processar(
         raise HTTPException(422, f"Mensagem muito longa (máx. {_milhar(limite)} caracteres).")
     if llm is None:
         raise HTTPException(503, SEM_LLM)
-    if not ativos.reservar(usuario_id):
+    token = ativos.reservar(usuario_id)
+    if token is None:
         raise HTTPException(409, OCUPADO)
     try:
         historico = _historico(sessao, caso.id)
@@ -138,6 +143,7 @@ def processar(
             settings=settings,
             ativos=ativos,
             usuario_id=usuario_id,
+            token=token,
             caso_id=caso.id,
             dados=dados,
             historico=historico,
@@ -146,7 +152,7 @@ def processar(
             target=trabalho.rodar, name=f"mensagem-caso-{caso.id}", daemon=True
         ).start()
     except BaseException:
-        ativos.liberar(usuario_id)
+        ativos.liberar(usuario_id, token)
         raise
     return _ler_fila(fila)
 
@@ -177,6 +183,7 @@ class _Trabalho:
         settings: Settings,
         ativos: Ativos,
         usuario_id: int,
+        token: object,
         caso_id: int,
         dados: MensagemIn,
         historico: list[dict],
@@ -188,6 +195,8 @@ class _Trabalho:
         self._settings = settings
         self._ativos = ativos
         self._usuario_id = usuario_id
+        self._token = token
+        self._liberado = False
         self._caso_id = caso_id
         self._dados = dados
         self._historico = historico
@@ -201,8 +210,14 @@ class _Trabalho:
             log.exception("Falha ao processar a mensagem do caso %s", self._caso_id)
             self._emitir("erro", {"codigo": "interno", "mensagem": ERRO_INTERNO})
         finally:
-            self._ativos.liberar(self._usuario_id)
+            self._liberar()
             self._fila.put(_FIM)
+
+    def _liberar(self) -> None:
+        """Libera o usuário uma única vez, no mais tardar ao fim da thread."""
+        if not self._liberado:
+            self._liberado = True
+            self._ativos.liberar(self._usuario_id, self._token)
 
     def _emitir(self, evento: str, dados: dict) -> None:
         if evento == "delta":
@@ -222,7 +237,7 @@ class _Trabalho:
             status="erro",
         )
         sessao.add(resposta)
-        sessao.flush()  # id para ligar as linhas de uso; o commit é um só, no fim
+        sessao.commit()  # id para ligar as linhas de uso; o resultado final atualiza a linha
 
         usos: list[UsoTokens] = []
         custo = Decimal(0)
@@ -231,6 +246,7 @@ class _Trabalho:
             nonlocal custo
             custo += medidor.registrar(self._usuario_id, resposta.id, modelo, uso).quantize(_CASAS)
             usos.append(uso)
+            sessao.commit()  # o gasto é gravado já: o teto global enxerga o que está em curso
 
         resultado: ResultadoAgente | None = None
         erro: dict | None = None
@@ -260,28 +276,42 @@ class _Trabalho:
             log.exception("Erro inesperado no agente")
             erro = {"codigo": "interno", "mensagem": ERRO_INTERNO}
 
-        if resultado is not None and resultado.analise is not None:
-            analise = resultado.analise
-            self._emitir(
-                "analise", {"analise": analise, "markdown": analise_para_markdown(analise)}
-            )
-
-        resposta.tokens_entrada = sum(u.entrada + u.cache_leitura + u.cache_escrita for u in usos)
-        resposta.tokens_saida = sum(u.saida for u in usos)
-        resposta.custo_usd = custo
         relatorio = None
-        if resultado is None:
+        try:
+            if resultado is not None and resultado.analise is not None:
+                analise = resultado.analise
+                self._emitir(
+                    "analise", {"analise": analise, "markdown": analise_para_markdown(analise)}
+                )
+            if resultado is None:
+                conteudo: dict = {
+                    "erro": erro,
+                    **({"texto": self._parcial} if self._parcial else {}),
+                }
+                status = "erro"
+            else:
+                conteudo, textos = self._conteudo(resultado)
+                relatorio = verificar(textos, set(resultado.trechos), acervo, acervo.apelidos)
+                resposta.citacoes = [asdict(c) for c in relatorio.citacoes]
+                status = "incompleto" if resultado.incompleto else "ok"
+            resposta.conteudo = conteudo
+            resposta.status = status
+            self._gravar_totais(resposta, usos, custo)
+            sessao.commit()
+        except Exception:
+            log.exception("Falha ao finalizar a mensagem do caso %s", self._caso_id)
+            sessao.rollback()  # o uso já foi commitado a cada chamada
+            relatorio = None
+            erro = {"codigo": "interno", "mensagem": ERRO_INTERNO}
             resposta.conteudo = {
                 "erro": erro,
                 **({"texto": self._parcial} if self._parcial else {}),
             }
-        else:
-            resposta.conteudo, textos = self._conteudo(resultado)
-            relatorio = verificar(textos, set(resultado.trechos), acervo, acervo.apelidos)
-            resposta.citacoes = [asdict(c) for c in relatorio.citacoes]
-            resposta.status = "incompleto" if resultado.incompleto else "ok"
-        sessao.commit()
-        self._ativos.liberar(self._usuario_id)  # antes do `done`: o cliente já pode reenviar
+            resposta.citacoes = []
+            resposta.status = "erro"
+            self._gravar_totais(resposta, usos, custo)
+            sessao.commit()
+        self._liberar()  # antes do `done`: o cliente já pode reenviar
 
         if relatorio is not None:
             self._emitir("citacoes", {"citacoes": resposta.citacoes, "resumo": relatorio.resumo()})
@@ -296,6 +326,12 @@ class _Trabalho:
                 "custo_usd": resposta.custo_usd,
             },
         )
+
+    @staticmethod
+    def _gravar_totais(resposta: Mensagem, usos: list[UsoTokens], custo: Decimal) -> None:
+        resposta.tokens_entrada = sum(u.entrada + u.cache_leitura + u.cache_escrita for u in usos)
+        resposta.tokens_saida = sum(u.saida for u in usos)
+        resposta.custo_usd = custo
 
     def _conteudo(self, resultado: ResultadoAgente) -> tuple[dict, list[str]]:
         """Conteúdo gravado da resposta e os textos cujas citações são verificadas."""
