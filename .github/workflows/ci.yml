@@ -49,8 +49,11 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: e2e/package-lock.json
-      - name: Configurar .env do smoke (embedder fake, sem ANTHROPIC_API_KEY)
-        run: sed 's/^EMBEDDING_MODEL=.*/EMBEDDING_MODEL=fake/' .env.example > .env
+      - name: Configurar .env do smoke (embedder fake, segredo aleatório, sem ANTHROPIC_API_KEY)
+        run: >
+          sed -e 's/^EMBEDDING_MODEL=.*/EMBEDDING_MODEL=fake/'
+          -e "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/"
+          .env.example > .env
       - name: Subir o ambiente
         run: docker compose up -d --build --wait
       - name: Ingerir as fixtures do acervo

@@ -37,6 +37,7 @@ dev = [
     "httpx",
     "ruff",
     "pyright",
+    "pytest-timeout==2.4.0",
 ]
 
 [tool.uv.sources]
@@ -65,4 +66,5 @@ extraPaths = ["tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+timeout = 300
 markers = ["integration: testes que exigem Docker (Postgres via testcontainers)"]

@@ -5,8 +5,9 @@ services:
       POSTGRES_USER: fundamenta
       POSTGRES_PASSWORD: fundamenta
       POSTGRES_DB: fundamenta
+    # Só nesta máquina: as credenciais acima são conhecidas, nada fica exposto na rede local.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -24,7 +25,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://fundamenta:fundamenta@db:5432/fundamenta
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     # Só fica saudável quando o uvicorn atende, ou seja, depois do `alembic upgrade head`.
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
