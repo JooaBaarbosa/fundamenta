@@ -33,11 +33,6 @@ def diz_sem_base(resposta: str) -> bool:
     return _normalizar(FRASE_SEM_BASE) in _normalizar(resposta)
 
 
-def acerto_fora_do_acervo(resposta: str, fora_do_acervo: bool) -> bool:
-    """Acerta quando a resposta diz "não encontrei no acervo" se, e somente se, o item é fora."""
-    return diz_sem_base(resposta) == fora_do_acervo
-
-
 def fracao_esperadas_citadas(esperadas: Collection[str], citadas: Collection[str]) -> float:
     """Fração das citações esperadas ("urn#chave") cujo trecho a resposta citou."""
     if not esperadas:
