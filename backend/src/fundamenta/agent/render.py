@@ -23,12 +23,21 @@ def _secao(titulo: str, corpo: list[str], nivel: int = 2) -> list[str]:
 
 
 def textos_citados(analise: dict) -> list[str]:
-    """Cada afirmação/tese/risco seguida de seus ids `[T…]`, para o verificador de citações."""
-    itens: list[tuple[str, list[str]]] = []
+    """Todos os textos da análise, na ordem do Markdown, para o verificador de citações.
+
+    Itens com campo `citacoes` levam seus ids `[T…]` ao fim; os demais (fatos, questões,
+    teses, informações faltantes, próximos passos) vão como estão, para que citações escritas
+    no próprio texto também recebam selo.
+    """
+    itens: list[tuple[str, list[str]]] = [(f, []) for f in analise["fatos_relevantes"]]
     for questao in analise["questoes_juridicas"]:
+        itens.append((questao["questao"], []))
         itens += [(i["afirmacao"], i["citacoes"]) for i in questao["fundamentos"]]
         itens += [(i["tese"], i["citacoes"]) for i in questao["jurisprudencia"]]
+    itens += [(t, []) for t in analise["teses_possiveis"]]
     itens += [(i["texto"], i["citacoes"]) for i in analise["riscos_e_contrapontos"]]
+    itens += [(t, []) for t in analise["informacoes_faltantes"]]
+    itens += [(t, []) for t in analise["proximos_passos"]]
     return [" ".join([texto, *(_citacao(c) for c in citacoes)]) for texto, citacoes in itens]
 
 

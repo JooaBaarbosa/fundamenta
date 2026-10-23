@@ -41,11 +41,21 @@ def test_render_normaliza_citacoes():
 
 
 def test_textos_citados_para_o_verificador():
-    analise = {**ANALISE, "riscos_e_contrapontos": [{"texto": "R.", "citacoes": ["4"]}]}
+    analise = {
+        **ANALISE,
+        "riscos_e_contrapontos": [{"texto": "R.", "citacoes": ["4"]}],
+        "teses_possiveis": ["Reintegração com base no [T7]."],
+        "informacoes_faltantes": ["Data do exame."],
+    }
     assert textos_citados(analise) == [
+        "Empregada demitida grávida.",
+        "Há estabilidade da gestante?",
         "A gestante tem estabilidade. [T5]",
         "Desconhecimento não afasta. [T9] [T10]",
+        "Reintegração com base no [T7].",
         "R. [T4]",
+        "Data do exame.",
+        "Juntar exame.",
     ]
 
 

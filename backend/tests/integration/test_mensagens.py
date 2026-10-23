@@ -1,6 +1,5 @@
 import json
 import threading
-import time
 from collections.abc import Callable
 from decimal import Decimal
 
@@ -8,7 +7,7 @@ import anthropic
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from fundamenta.agent.render import analise_para_markdown
@@ -22,7 +21,7 @@ from fundamenta.llm.tipos import (
     RespostaLLM,
     UsoTokens,
 )
-from fundamenta.models import Mensagem, Trecho, UsoLLM
+from fundamenta.models import Caso, Mensagem, Trecho, UsoLLM
 
 pytestmark = pytest.mark.integration
 
@@ -90,11 +89,18 @@ def _ajustar(c: TestClient, **valores: object) -> None:
     app.state.settings = app.state.settings.model_copy(update=valores)  # type: ignore[attr-defined]
 
 
-def _aguardar(condicao: Callable[[], bool], limite: float = 10.0) -> None:
-    fim = time.monotonic() + limite
-    while not condicao():
-        assert time.monotonic() < fim, "condição não satisfeita a tempo"
-        time.sleep(0.02)
+ESPERA_MAXIMA = 120  # segundos; só protege contra travamento, nunca mede tempo
+
+
+def _thread_do_caso(caso_id: int) -> threading.Thread:
+    """A thread de trabalho do caso (iniciada antes de a resposta começar)."""
+    [thread] = [t for t in threading.enumerate() if t.name == f"mensagem-caso-{caso_id}"]
+    return thread
+
+
+def _terminar(thread: threading.Thread) -> None:
+    thread.join(timeout=ESPERA_MAXIMA)
+    assert not thread.is_alive()
 
 
 class LLMBloqueado(FakeLLM):
@@ -109,7 +115,8 @@ class LLMBloqueado(FakeLLM):
     def gerar(self, req: RequisicaoLLM, ao_texto: Callable[[str], None]) -> RespostaLLM:
         if len(self.requisicoes) + 1 == self._bloquear_na:
             self.entrou.set()
-            assert self.liberar.wait(10)
+            if not self.liberar.wait(ESPERA_MAXIMA):  # só evita travar a suíte para sempre
+                raise RuntimeError("teste não liberou o LLM")
         return super().gerar(req, ao_texto)
 
 
@@ -346,12 +353,14 @@ def test_concorrencia_409(ana: TestClient, caso_id: int, fabrica):
     with ana.stream(
         "POST", f"/api/casos/{caso_id}/mensagens", json={"texto": "A", "modo": "pergunta"}
     ) as r1:
-        assert llm.entrou.wait(10)
+        assert llm.entrou.wait(ESPERA_MAXIMA)
         r2 = _enviar(ana, caso_id, "B")
         assert r2.status_code == 409
         assert r2.json()["detail"] == "Aguarde a resposta anterior terminar."
+        thread = _thread_do_caso(caso_id)
         llm.liberar.set()
         assert _tipos(_eventos(r1.read().decode()))[-1] == "done"
+    _terminar(thread)
 
     assert len(llm.requisicoes) == 1
     assert [m.papel for m in _mensagens(fabrica, caso_id)] == ["usuario", "assistente"]
@@ -371,21 +380,21 @@ def test_desconexao_ainda_grava(
     ) as r:
         linhas = r.iter_lines()
         assert next(linhas).startswith("event: status")
-        assert llm.entrou.wait(10)
+        assert llm.entrou.wait(ESPERA_MAXIMA)
+        thread = _thread_do_caso(caso_id)
     # cliente desconectou com o agente ainda esperando o LLM
     # a resposta ainda não está concluída (só o marcador gravado junto do primeiro gasto)
-    assert [m.status for m in _mensagens(fabrica, caso_id)[1:]] in ([], ["erro"])
+    assert [m.status for m in _mensagens(fabrica, caso_id)[1:]] == ["erro"]
 
     llm.liberar.set()
-    _aguardar(lambda: len(_mensagens(fabrica, caso_id)) == 2)
-    _aguardar(lambda: _mensagens(fabrica, caso_id)[1].status == "ok")
+    _terminar(thread)
 
-    assistente = _mensagens(fabrica, caso_id)[1]
+    usuario, assistente = _mensagens(fabrica, caso_id)
     assert assistente.status == "ok" and assistente.custo_usd > 0
     assert [u.mensagem_id for u in _usos(fabrica)] == [assistente.id] * 2
     # o usuário é liberado para uma nova mensagem
     usuario_id = ana.get("/api/auth/eu").json()["id"]
-    _aguardar(lambda: usuario_id not in ana.app.state.ativos)  # type: ignore[attr-defined]
+    assert usuario_id not in ana.app.state.ativos  # type: ignore[attr-defined]
 
 
 def test_orcamento_estourado(ana: TestClient, caso_id: int, fabrica):
@@ -471,12 +480,117 @@ def test_falha_apos_o_agente_preserva_o_uso(
 
 def test_liberacao_tardia_nao_derruba_reserva_nova():
     ativos = servico_mensagens.Ativos()
-    primeira = ativos.reservar(1)
-    assert primeira is not None and ativos.reservar(1) is None
+    primeira = ativos.reservar(1, 10)
+    assert primeira is not None and ativos.reservar(1, 11) is None
     ativos.liberar(1, primeira)
-    segunda = ativos.reservar(1)
+    segunda = ativos.reservar(1, 10)
     assert segunda is not None
     ativos.liberar(1, primeira)  # limpeza tardia do primeiro trabalho
-    assert 1 in ativos and ativos.reservar(1) is None
+    assert 1 in ativos and ativos.reservar(1, 10) is None
     ativos.liberar(1, segunda)
     assert 1 not in ativos
+
+
+def test_ativos_sabe_o_caso_em_andamento():
+    ativos = servico_mensagens.Ativos()
+    token = ativos.reservar(1, 7)
+    assert token is not None
+    assert ativos.caso_ativo(1, 7)
+    assert not ativos.caso_ativo(1, 8) and not ativos.caso_ativo(2, 7)
+    ativos.liberar(1, token)
+    assert not ativos.caso_ativo(1, 7)
+
+
+def test_seguimento_reaproveita_id_do_historico(
+    ana: TestClient, caso_id: int, fabrica: sessionmaker[Session]
+):
+    id_clt = _id_trecho(fabrica, URN_CLT, "art. 391-a")
+    _usar_llm(ana, FakeLLM([_ler("CLT", "391-A"), _final(f"Há estabilidade [T{id_clt}].")]))
+    _enviar(ana, caso_id, "Gestante tem estabilidade?")
+    # a resposta de seguimento cita o mesmo id sem buscar de novo
+    _usar_llm(ana, FakeLLM([_final(f"Sim, desde a confirmação da gravidez [T{id_clt}].")]))
+
+    eventos = _eventos(_enviar(ana, caso_id, "E no contrato de experiência?").text)
+
+    [citacao] = dict(eventos)["citacoes"]["citacoes"]
+    assert (citacao["trecho_id"], citacao["selo"]) == (id_clt, "verificada")
+
+
+def test_seguimento_nao_aproveita_id_nao_fundamentado(ana: TestClient, caso_id: int):
+    _usar_llm(ana, FakeLLM([_final("Conforme o trecho [T999999].")]))
+    _enviar(ana, caso_id, "Pergunta?")
+    _usar_llm(ana, FakeLLM([_final("Repito o trecho [T999999].")]))
+
+    eventos = _eventos(_enviar(ana, caso_id, "E agora?").text)
+
+    [citacao] = dict(eventos)["citacoes"]["citacoes"]
+    assert citacao["selo"] == "nao_fundamentada"
+
+
+def test_caso_verifica_marcador_em_teses_possiveis(
+    ana: TestClient, caso_id: int, fabrica: sessionmaker[Session]
+):
+    id_adct = _id_trecho(fabrica, URN_CF, "adct:art. 10")
+    analise = {
+        "fatos_relevantes": ["Empregada dispensada grávida."],
+        "questoes_juridicas": [],
+        "teses_possiveis": [f"Reintegração pela estabilidade [T{id_adct}]."],
+        "riscos_e_contrapontos": [],
+        "informacoes_faltantes": [],
+        "proximos_passos": [],
+    }
+    _usar_llm(ana, FakeLLM([_ler("ADCT", "10"), _final(json.dumps(analise))]))
+
+    eventos = _eventos(_enviar(ana, caso_id, "Relato.", modo="caso").text)
+
+    [citacao] = dict(eventos)["citacoes"]["citacoes"]
+    assert (citacao["trecho_id"], citacao["selo"]) == (id_adct, "verificada")
+
+
+def test_excluir_caso_durante_a_resposta_409(ana: TestClient, caso_id: int, fabrica):
+    llm = LLMBloqueado([_final("Primeira.")], bloquear_na=1)
+    _usar_llm(ana, llm)
+    outro = ana.post("/api/casos", json={"titulo": "Outro"}).json()["id"]
+
+    with ana.stream(
+        "POST", f"/api/casos/{caso_id}/mensagens", json={"texto": "A", "modo": "pergunta"}
+    ) as r:
+        assert llm.entrou.wait(ESPERA_MAXIMA)
+        thread = _thread_do_caso(caso_id)
+        r_exclusao = ana.delete(f"/api/casos/{caso_id}")
+        assert r_exclusao.status_code == 409
+        assert r_exclusao.json()["detail"] == (
+            "Aguarde a resposta terminar antes de excluir o caso."
+        )
+        # outro caso do mesmo usuário pode ser excluído
+        assert ana.delete(f"/api/casos/{outro}").status_code == 204
+        llm.liberar.set()
+        r.read()
+    _terminar(thread)
+
+    assert ana.delete(f"/api/casos/{caso_id}").status_code == 204
+    # o uso continua registrado, agora sem a mensagem
+    assert [u.mensagem_id for u in _usos(fabrica)] == [None]
+
+
+def test_caso_apagado_no_meio_ainda_registra_o_uso(ana: TestClient, caso_id: int, fabrica):
+    llm = LLMBloqueado([_ler("CLT", "391-A"), _final("Resposta.")], bloquear_na=2)
+    _usar_llm(ana, llm)
+
+    with ana.stream(
+        "POST", f"/api/casos/{caso_id}/mensagens", json={"texto": "A", "modo": "pergunta"}
+    ) as r:
+        assert llm.entrou.wait(ESPERA_MAXIMA)
+        thread = _thread_do_caso(caso_id)
+        with fabrica() as s:  # exclusão por fora da API (que responderia 409)
+            s.execute(delete(Caso).where(Caso.id == caso_id))
+            s.commit()
+        llm.liberar.set()
+        r.read()
+    _terminar(thread)
+
+    usos = _usos(fabrica)
+    assert len(usos) == 2 and all(u.custo_usd > 0 for u in usos)
+    assert [u.mensagem_id for u in usos] == [None, None]
+    usuario_id = ana.get("/api/auth/eu").json()["id"]
+    assert usuario_id not in ana.app.state.ativos  # type: ignore[attr-defined]

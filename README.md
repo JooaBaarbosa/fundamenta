@@ -96,8 +96,16 @@ os embeddings locais. O primeiro `build` baixa bastante coisa.
 cp .env.example .env
 ```
 
-Edite `JWT_SECRET` (segredo aleatório com 32 caracteres ou mais) e, se tiver, descomente
-`ANTHROPIC_API_KEY`. O `docker compose` já aponta `DATABASE_URL` do app para o serviço `db`.
+Troque `JWT_SECRET` por um segredo aleatório com 32 caracteres ou mais; o app recusa subir com
+o valor de exemplo ou com um segredo curto. Para gerar um:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Se tiver, descomente `ANTHROPIC_API_KEY`. O `docker compose` já aponta `DATABASE_URL` do app
+para o serviço `db`. O banco (porta 5432) e o app (porta 8000) só ficam acessíveis nesta máquina
+(`127.0.0.1`), não na rede local, porque as credenciais do banco são as do exemplo.
 
 ### 2. Clonar o acervo
 

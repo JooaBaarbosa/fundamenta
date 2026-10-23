@@ -1,16 +1,22 @@
 """CRUD de casos; cada usuário só enxerga os seus (caso alheio responde 404)."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from fundamenta.api.deps import get_sessao, usuario_atual
 from fundamenta.api.esquemas import CasoIn, CasoOut, CasoPatch, MensagemOut
+from fundamenta.api.servico_mensagens import Ativos
 from fundamenta.models import Caso, Mensagem, Usuario
 
 router = APIRouter(prefix="/casos", tags=["casos"])
 
 _ESCAPE = "\\"
+CASO_EM_USO = "Aguarde a resposta terminar antes de excluir o caso."
+
+
+def get_ativos(request: Request) -> Ativos:
+    return request.app.state.ativos
 
 
 def _padrao_contem(texto: str) -> str:
@@ -78,8 +84,13 @@ def excluir(
     caso_id: int,
     sessao: Session = Depends(get_sessao),
     usuario: Usuario = Depends(usuario_atual),
+    ativos: Ativos = Depends(get_ativos),
 ) -> None:
-    sessao.delete(_caso_do_usuario(sessao, usuario, caso_id))
+    caso = _caso_do_usuario(sessao, usuario, caso_id)
+    # a resposta em curso grava o uso ligado à mensagem do caso: excluir agora o perderia
+    if ativos.caso_ativo(usuario.id, caso.id):
+        raise HTTPException(status_code=409, detail=CASO_EM_USO)
+    sessao.delete(caso)
     sessao.commit()
 
 

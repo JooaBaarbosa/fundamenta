@@ -4,7 +4,15 @@ from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+JWT_SECRET_EXEMPLO = "troque-por-um-segredo-aleatorio-com-32-caracteres-ou-mais"
+JWT_SECRET_MINIMO = 32
+_COMO_GERAR = (
+    'gere um com `python -c "import secrets; print(secrets.token_urlsafe(48))"` '
+    "e coloque em JWT_SECRET no arquivo .env"
+)
 
 
 class Settings(BaseSettings):
@@ -27,6 +35,19 @@ class Settings(BaseSettings):
     max_chars_mensagem: int = 20000
 
     static_dir: Path = Path("static")
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def _segredo_forte(cls, valor: str) -> str:
+        if valor == JWT_SECRET_EXEMPLO:
+            raise ValueError(
+                f"JWT_SECRET ainda é o valor de exemplo do .env.example; {_COMO_GERAR}"
+            )
+        if len(valor) < JWT_SECRET_MINIMO:
+            raise ValueError(
+                f"JWT_SECRET precisa ter pelo menos {JWT_SECRET_MINIMO} caracteres; {_COMO_GERAR}"
+            )
+        return valor
 
 
 @lru_cache

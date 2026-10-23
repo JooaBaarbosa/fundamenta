@@ -1,6 +1,6 @@
 """Envio de mensagem num caso, com a resposta em streaming SSE."""
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -15,16 +15,12 @@ from fundamenta.api.deps import (
     usuario_atual,
 )
 from fundamenta.api.esquemas import MensagemIn
-from fundamenta.api.rotas.casos import _caso_do_usuario
+from fundamenta.api.rotas.casos import _caso_do_usuario, get_ativos
 from fundamenta.config import Settings
 from fundamenta.llm.tipos import LLMClient
 from fundamenta.models import Usuario
 
 router = APIRouter(prefix="/casos", tags=["mensagens"])
-
-
-def get_ativos(request: Request) -> servico_mensagens.Ativos:
-    return request.app.state.ativos
 
 
 @router.post("/{caso_id}/mensagens", response_class=StreamingResponse)
