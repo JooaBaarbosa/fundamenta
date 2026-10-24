@@ -33,7 +33,7 @@ Ainda não foi gravado: ver a lista de pendências em "Resultados".
 │   • verificador de citações • medidor de custo        │
 │        │                         │                    │
 │        ▼                         ▼                    │
-│  db (Postgres 17 + pgvector)   Claude API             │
+│  db (Postgres 18 + pgvector)   Claude API             │
 │   schema app    (usuários, casos…)  (Haiku 5.5 padrão,│
 │   schema acervo (normas, trechos)    Sonnet 5.5 opc.) │
 │        ▲                                              │
@@ -122,6 +122,15 @@ docker compose up -d --build --wait
 ```
 
 O app sobe em <http://localhost:8000>; as migrações são aplicadas na partida.
+
+Quem já rodava uma versão anterior (Postgres 17) precisa recriar o volume do banco, porque o
+Postgres 18 usa outro formato de dados e outro caminho dentro do volume. Isso apaga usuários,
+casos e o acervo ingerido, que precisa ser ingerido de novo (passo 4):
+
+```bash
+docker compose down -v
+docker compose up -d --build --wait
+```
 
 ### 4. Ingerir o acervo
 

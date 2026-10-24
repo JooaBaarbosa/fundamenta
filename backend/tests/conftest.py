@@ -29,7 +29,7 @@ def pg_url() -> Iterator[str]:
     try:
         from testcontainers.community.postgres import PostgresContainer
 
-        container = PostgresContainer("pgvector/pgvector:pg17", driver="psycopg")
+        container = PostgresContainer("pgvector/pgvector:0.8.7-pg18", driver="psycopg")
         container.start()
     except Exception as erro:
         pytest.skip(f"Docker indisponível para testes de integração: {erro}")

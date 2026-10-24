@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1
-FROM node:24-slim AS web
+FROM node:26.12.1-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM python:3.14-slim AS app
-COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PYTHONUNBUFFERED=1 \
+FROM python:3.14.9-slim AS app
+COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /usr/local/bin/uv
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never PYTHONUNBUFFERED=1 \
     HF_HOME=/hf-cache PATH="/app/backend/.venv/bin:$PATH"
 RUN useradd --create-home --uid 1000 app \
     && mkdir -p /app/backend /hf-cache \

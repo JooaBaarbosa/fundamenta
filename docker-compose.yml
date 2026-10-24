@@ -1,6 +1,6 @@
 services:
   db:
-    image: pgvector/pgvector:pg17
+    image: pgvector/pgvector:0.8.7-pg18
     environment:
       POSTGRES_USER: fundamenta
       POSTGRES_PASSWORD: fundamenta
@@ -9,7 +9,8 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # Postgres 18 guarda os dados em /var/lib/postgresql/18/docker (PGDATA da imagem).
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U fundamenta -d fundamenta"]
       interval: 5s

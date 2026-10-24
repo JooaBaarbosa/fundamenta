@@ -11,10 +11,11 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.3.2
         with:
-          python-version: "3.14"
+          version: "0.13.5"
+          python-version: "3.14.9"
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
       - run: uv sync
@@ -29,10 +30,10 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
         with:
-          node-version: "24"
+          node-version: "26.12.1"
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
@@ -43,10 +44,10 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
         with:
-          node-version: "24"
+          node-version: "26.12.1"
           cache: npm
           cache-dependency-path: e2e/package-lock.json
       - name: Configurar .env do smoke (embedder fake, segredo aleatório, sem ANTHROPIC_API_KEY)
