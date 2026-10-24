@@ -29,7 +29,7 @@ export function BarraCusto() {
       >
         <span
           className={cn(
-            'block h-full rounded-full transition-[width] duration-500',
+            'block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500',
             fracao >= 0.9 ? 'bg-amber-300' : 'bg-emerald-300',
           )}
           style={{ width: `${Math.max(fracao * 100, usado > 0 ? 3 : 0)}%` }}

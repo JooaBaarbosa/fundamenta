@@ -9,13 +9,17 @@ import {
 import { useDeferredValue, useEffect, useId, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
+import { useEu } from '@/api/auth'
 import type { ErroApi } from '@/api/cliente'
 import { useAtualizarCaso, useCasos, useCriarCaso, useExcluirCaso } from '@/api/mesa'
 import type { Caso } from '@/api/tipos'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import { ehCasoDemo } from '@/lib/demo'
 import { cn } from '@/lib/utils'
+
+import { SeloDemo } from './SeloDemo'
 
 interface Props {
   selecionado: number | null
@@ -63,7 +67,7 @@ function FormTitulo({
         autoFocus
         value={titulo}
         maxLength={200}
-        placeholder="Ex.: Gestante — contrato de experiência"
+        placeholder="Ex.: Gestante em contrato de experiência"
         onChange={(e) => setTitulo(e.target.value)}
         onKeyDown={(e) => e.key === 'Escape' && aoCancelar()}
         className="h-8 text-sm"
@@ -87,6 +91,7 @@ export function ListaCasos({ selecionado, aoSelecionar }: Props) {
   const [criando, setCriando] = useState(false)
   const [edicao, setEdicao] = useState<Edicao>(null)
   const casos = useCasos(q, arquivados)
+  const eu = useEu()
   const criar = useCriarCaso()
   const atualizar = useAtualizarCaso()
   const excluir = useExcluirCaso()
@@ -264,9 +269,12 @@ export function ListaCasos({ selecionado, aoSelecionar }: Props) {
                   >
                     {caso.titulo}
                   </span>
-                  <span className="text-[0.68rem] text-muted-foreground">
-                    {caso.arquivado ? 'arquivado · ' : ''}
-                    {dataCurta(caso.atualizado_em)}
+                  <span className="flex flex-wrap items-center gap-1.5 text-[0.68rem] text-muted-foreground">
+                    {ehCasoDemo(caso, eu.data?.email) && <SeloDemo />}
+                    <span>
+                      {caso.arquivado ? 'arquivado · ' : ''}
+                      {dataCurta(caso.atualizado_em)}
+                    </span>
                   </span>
                 </button>
                 <div className="flex shrink-0 items-center pr-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">

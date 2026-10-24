@@ -6,11 +6,11 @@ import { toast } from 'sonner'
 import { useEu, useLogout } from '@/api/auth'
 import { useMensagens } from '@/api/mesa'
 import type { Caso, TrechoRecuperado } from '@/api/tipos'
-import { AvisoFixo } from '@/components/AvisoFixo'
 import { BarraCusto } from '@/components/BarraCusto'
 import { Conversa } from '@/components/Conversa'
 import { ListaCasos } from '@/components/ListaCasos'
 import { PainelFontes } from '@/components/PainelFontes'
+import { Rodape } from '@/components/Rodape'
 import { Button } from '@/components/ui/button'
 
 /** Ids dos trechos usados nas respostas gravadas (`conteudo.fontes`), sem repetição. */
@@ -106,7 +106,7 @@ export function Mesa() {
         </aside>
       </main>
 
-      <AvisoFixo />
+      <Rodape comAviso />
     </div>
   )
 }

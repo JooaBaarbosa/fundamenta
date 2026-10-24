@@ -40,7 +40,7 @@ describe('MensagemAnalise', () => {
 
     expect(screen.getByText(/Questão 1/)).toBeInTheDocument()
     expect(screen.getByText('Há estabilidade no contrato de experiência?')).toBeInTheDocument()
-    expect(screen.getByText('2 citações · 1 ✅ · 1 ⚠️')).toBeInTheDocument()
+    expect(screen.getByText('2 citações · 1 verificada · 1 revogada')).toBeInTheDocument()
 
     await userEvent
       .setup()

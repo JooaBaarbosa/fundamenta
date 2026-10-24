@@ -196,11 +196,19 @@ def _rel(*selos: Selo) -> RelatorioCitacoes:
 
 def test_resumo_formatos() -> None:
     assert (
-        _rel("verificada", "verificada", "nao_fundamentada").resumo() == "3 citações · 2 ✅ · 1 ❌"
+        _rel("verificada", "verificada", "nao_fundamentada").resumo()
+        == "3 citações · 2 verificadas · 1 não fundamentada"
     )
     onze: list[Selo] = ["verificada"] * 11
-    assert _rel(*onze, "revogada").resumo() == "12 citações · 11 ✅ · 1 ⚠️"
-    assert _rel("fora_do_acervo").resumo() == "1 citação · 1 ❓"
+    assert _rel(*onze, "revogada").resumo() == "12 citações · 11 verificadas · 1 revogada"
+    assert _rel("fora_do_acervo").resumo() == "1 citação · 1 fora do acervo"
+    assert (
+        _rel("verificada", "revogada", "revogada", "fora_do_acervo", "fora_do_acervo").resumo()
+        == "5 citações · 1 verificada · 2 revogadas · 2 fora do acervo"
+    )
+    assert _rel("nao_fundamentada", "nao_fundamentada").resumo() == (
+        "2 citações · 2 não fundamentadas"
+    )
     assert _rel().resumo() == "0 citações"
 
 

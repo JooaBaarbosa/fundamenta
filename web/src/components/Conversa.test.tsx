@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,7 +9,7 @@ import { Conversa } from './Conversa'
 
 const caso: Caso = {
   id: 1,
-  titulo: 'Gestante — contrato de experiência',
+  titulo: 'Gestante em contrato de experiência',
   arquivado: false,
   criado_em: '2026-10-22T10:00:00Z',
   atualizado_em: '2026-10-22T10:00:00Z',
@@ -178,6 +178,51 @@ describe('Conversa', () => {
       aprofundado: true,
     })
     expect(aoReceberFonte).toHaveBeenCalledWith(trecho)
+  })
+
+  it('Ctrl+Enter duas vezes seguidas envia uma única mensagem', async () => {
+    const s = streamControlado()
+    respostaPost = async () => s.resposta
+    renderizar()
+    const usuario = userEvent.setup()
+
+    const campo = await screen.findByLabelText('Mensagem')
+    await usuario.type(campo, 'Pergunta')
+    // as duas teclas chegam antes de o React renderizar de novo (estado ainda "livre")
+    act(() => {
+      fireEvent.keyDown(campo, { key: 'Enter', ctrlKey: true })
+      fireEvent.keyDown(campo, { key: 'Enter', ctrlKey: true })
+    })
+    s.enviar(evento('done', { mensagem_id: 2, tokens_entrada: 1, tokens_saida: 1, custo_usd: '0' }))
+    s.fechar()
+
+    await screen.findByText(/US\$ 0,00/)
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1)
+  })
+
+  it('resposta interrompida sem done ainda atualiza mensagens e uso', async () => {
+    const s = streamControlado()
+    respostaPost = async () => s.resposta
+    renderizar()
+    const getsDe = (url: string) =>
+      fetchMock.mock.calls.filter(([u, init]) => String(u) === url && !init?.method).length
+
+    await escreverEEnviar('Pergunta')
+    const antes = getsDe('/api/casos/1/mensagens')
+    s.enviar(evento('delta', { texto: 'Começo da resposta' }))
+    s.fechar()
+
+    expect(
+      await screen.findByText('A resposta foi interrompida antes de terminar. Tente novamente.'),
+    ).toBeInTheDocument()
+    await vi.waitFor(() => expect(getsDe('/api/casos/1/mensagens')).toBeGreaterThan(antes))
+  })
+
+  it('mostra o selo "Demonstração" no caso demo', async () => {
+    renderizar({ caso: { ...caso, titulo: 'Demonstração: gestante em contrato de experiência' } })
+
+    const selo = await screen.findByText('Demonstração')
+    expect(selo).not.toHaveClass('rounded-full')
   })
 
   it('reabre o histórico com a análise gravada e os selos', async () => {

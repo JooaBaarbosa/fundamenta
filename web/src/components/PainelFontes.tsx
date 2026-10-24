@@ -1,4 +1,10 @@
-import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, LibraryIcon } from 'lucide-react'
+import {
+  ArrowLeftIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ExternalLinkIcon,
+  LibraryIcon,
+} from 'lucide-react'
 
 import { useTrecho, useVizinhos } from '@/api/mesa'
 import type { TrechoRecuperado } from '@/api/tipos'
@@ -19,7 +25,7 @@ function SeloVigencia({ revogado }: { revogado: boolean }) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center rounded-full px-2 py-px text-[0.68rem] font-medium ring-1 ring-inset',
+        'inline-flex shrink-0 items-center rounded-md px-1.5 py-px text-[0.72rem] leading-5 font-medium ring-1 ring-inset',
         revogado
           ? 'bg-amber-50 text-amber-900 ring-amber-600/30'
           : 'bg-emerald-50 text-emerald-800 ring-emerald-600/25',
@@ -36,9 +42,10 @@ function LinkOficial({ url }: { url: string }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="rounded-sm text-xs font-medium text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
-      fonte oficial ↗
+      fonte oficial
+      <ExternalLinkIcon aria-hidden="true" className="size-3" />
     </a>
   )
 }

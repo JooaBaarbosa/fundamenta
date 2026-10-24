@@ -56,7 +56,7 @@ def test_seed_idempotente_com_ids_existentes(limpo: None, fabrica: sessionmaker[
         assert usuario.email == "demo@fundamenta.local"
         assert verificar_senha("demo-fundamenta", usuario.senha_hash)
         [caso] = s.scalars(select(Caso)).all()
-        assert (caso.usuario_id, caso.titulo) == (usuario.id, "Gestante — contrato de experiência")
+        assert (caso.usuario_id, caso.titulo) == (usuario.id, seed.TITULO_DEMO)
         pergunta, resposta = s.scalars(
             select(Mensagem).where(Mensagem.caso_id == caso.id).order_by(Mensagem.id)
         ).all()
@@ -85,6 +85,26 @@ def test_seed_idempotente_com_ids_existentes(limpo: None, fabrica: sessionmaker[
     assert resposta.citacoes
     assert {c["selo"] for c in resposta.citacoes} == {"verificada"}
     assert {c["trecho_id"] for c in resposta.citacoes if c["origem"] == "id"} == ids_fontes
+
+
+def test_titulo_demo_identifica_a_demonstracao():
+    assert seed.TITULO_DEMO == "Demonstração: gestante em contrato de experiência"
+    assert seed._carregar_demo()["titulo"] == seed.TITULO_DEMO
+
+
+def test_seed_renomeia_caso_demo_com_titulo_antigo(limpo: None, fabrica: sessionmaker[Session]):
+    _semear(fabrica)
+    with fabrica() as s:
+        caso = s.scalars(select(Caso)).one()
+        caso.titulo = seed.TITULOS_DEMO_ANTIGOS[0]  # título das versões anteriores
+        s.commit()
+
+    _semear(fabrica)
+
+    with fabrica() as s:
+        [caso] = s.scalars(select(Caso)).all()
+        assert caso.titulo == seed.TITULO_DEMO
+        assert s.scalar(select(func.count()).select_from(Mensagem)) == 2
 
 
 class _AcervoVazio:
