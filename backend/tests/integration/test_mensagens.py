@@ -1,6 +1,6 @@
 import json
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from decimal import Decimal
 
 import anthropic
@@ -90,6 +90,22 @@ def _ajustar(c: TestClient, **valores: object) -> None:
 
 
 ESPERA_MAXIMA = 120  # segundos; só protege contra travamento, nunca mede tempo
+
+
+def _threads_de_trabalho() -> list[threading.Thread]:
+    return [t for t in threading.enumerate() if t.name.startswith("mensagem-caso-")]
+
+
+@pytest.fixture(autouse=True)
+def _sem_threads_pendentes() -> Iterator[None]:
+    """Cada teste começa sem threads de trabalho de testes anteriores (ids de caso se repetem).
+
+    Depois do `done` a thread ainda termina de sair; sem esperar por ela, o próximo teste
+    poderia encontrar duas threads `mensagem-caso-1`.
+    """
+    yield
+    for thread in _threads_de_trabalho():
+        _terminar(thread)
 
 
 def _thread_do_caso(caso_id: int) -> threading.Thread:
@@ -378,8 +394,8 @@ def test_desconexao_ainda_grava(
     with ana.stream(
         "POST", f"/api/casos/{caso_id}/mensagens", json={"texto": "A", "modo": "pergunta"}
     ) as r:
-        linhas = r.iter_lines()
-        assert next(linhas).startswith("event: status")
+        # o stream começou (a primeira linha pode ser `status` ou um `: ping`, que aqui é curto)
+        assert next(r.iter_lines())
         assert llm.entrou.wait(ESPERA_MAXIMA)
         thread = _thread_do_caso(caso_id)
     # cliente desconectou com o agente ainda esperando o LLM
