@@ -1,5 +1,7 @@
 import json
+from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from _acervo_falso import URN_CPC, AcervoFalso, trecho
@@ -7,7 +9,7 @@ from _acervo_falso import URN_CPC, AcervoFalso, trecho
 from fundamenta.agent.agente import Agente
 from fundamenta.agent.ferramentas import ExecutorFerramentas
 from fundamenta.budget.medidor import OrcamentoExcedido
-from fundamenta.config import Settings
+from fundamenta.config import Settings, get_settings
 from fundamenta.evals import cli
 from fundamenta.evals.metricas import diz_sem_base, fracao_esperadas_citadas
 from fundamenta.evals.ponta_a_ponta import (
@@ -132,6 +134,41 @@ def test_recusa_sem_itens_de_um_grupo_e_nd():
     rel = avaliar_ponta_a_ponta([_item("d1")], agente, _acervo(), None)
     assert rel.recusa_correta_fora is None
     assert "n/d" in formatar_tabela(rel)
+
+
+def test_metricas_sem_base_ficam_nd_e_nao_zero():
+    rel = RelatorioE2E()  # nenhum item medido
+
+    tabela = formatar_tabela(rel)
+
+    assert rel.pct_verificadas is None and rel.pct_esperadas_presentes is None
+    assert "| Citações verificadas | n/d |" in tabela
+    assert "| Citações esperadas presentes | n/d |" in tabela
+    assert "0.0%" not in tabela
+
+
+def test_falha_antes_de_qualquer_item_nao_sobrescreve_relatorio(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@h/db")
+    monkeypatch.setenv("JWT_SECRET", "x" * 32)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-teste")
+    get_settings.cache_clear()
+
+    def quebra(*_a: object, **_kw: object):
+        raise RuntimeError("banco fora do ar")
+
+    monkeypatch.setattr(cli, "obter_embedder", quebra)  # dentro do try, antes de qualquer item
+    existente = tmp_path / f"ponta-a-ponta-haiku-{date.today().isoformat()}.md"
+    existente.write_text("relatório anterior", encoding="utf-8")
+    try:
+        with pytest.raises(RuntimeError, match="banco fora do ar"):
+            cli.main(["ponta-a-ponta", "--saida", str(tmp_path)])
+    finally:
+        get_settings.cache_clear()
+
+    assert existente.read_text(encoding="utf-8") == "relatório anterior"
+    assert list(tmp_path.iterdir()) == [existente]
 
 
 class LLMQuebrado:

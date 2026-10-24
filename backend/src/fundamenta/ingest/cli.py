@@ -53,6 +53,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     arquivos = listar_arquivos(args.fonte, args.onda)
     if args.limite is not None:
         arquivos = arquivos[: args.limite]
+    if not arquivos:
+        raise SystemExit(
+            f"Nenhum arquivo do acervo (onda {args.onda}) encontrado em {args.fonte}. "
+            "Confira o caminho de --fonte; no Git Bash do Windows, um caminho como /acervo é "
+            "convertido em caminho do Windows: prefixe o comando com MSYS_NO_PATHCONV=1."
+        )
 
     embedder = obter_embedder(args.modelo or config.embedding_model)
     engine = criar_engine(config.database_url)

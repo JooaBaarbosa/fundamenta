@@ -12,6 +12,9 @@ agente com ferramentas, verificador de citações, avaliações medidas, testes 
 
 Este repositório roda apenas localmente (Docker Compose). Não há versão hospedada.
 
+As avaliações (recuperação e ponta a ponta) estão prontas, mas ainda não foram executadas:
+não há números publicados até agora. Ver "Resultados", em "Avaliações".
+
 > Conteúdo informativo gerado por IA a partir de conversões automáticas; confira a fonte oficial
 > e o Diário Oficial. Não é aconselhamento jurídico.
 
@@ -56,23 +59,31 @@ Ainda não foi gravado: ver a lista de pendências em "Resultados".
   contrapontos, informações faltantes, próximos passos). O prompt manda citar apenas ids de
   trechos recebidos das ferramentas e declarar "não encontrei no acervo" em vez de supor.
 - **Orçamento:** todo uso do LLM é medido a partir de `usage` e bloqueado ao atingir o teto por
-  usuário ou o teto global, antes de chamar a API.
+  usuário ou o teto global, antes de chamar a API. Cada usuário tem no máximo uma resposta em
+  andamento, e o teto é conferido antes de cada chamada; por isso o teto global pode ser
+  ultrapassado em no máximo uma chamada por usuário com resposta em andamento. O contador de
+  gasto fica no banco: `docker compose down -v` o zera junto com todos os dados.
 
 ## Como o verificador de citações funciona
 
 É determinístico (sem chamada a LLM) e roda depois de cada resposta:
 
-1. Citações por id (`T<id>`) precisam ter sido devolvidas por uma ferramenta na mesma execução.
+1. Citações por id (`T<id>`) precisam ter sido devolvidas por uma ferramenta nesta execução ou
+   em uma resposta anterior do mesmo caso (o histórico enviado ao agente traz esses ids).
    Caso contrário recebem o selo "não fundamentada".
 2. Citações em texto livre ("art. 7º, XXIX, da CF", "Súmula 331 do TST", "Lei 8.078/90",
    "Tema 497 do STF") são extraídas por regex e resolvidas por uma tabela curada de apelidos
    (`apelidos.yaml`, com os códigos e estatutos mais usados) e pelo índice do acervo. Um artigo
    citado sem norma na mesma frase herda a última norma citada antes no texto.
 3. Cada citação recebe um selo:
-   - **verificada:** existe, está vigente e foi lida pelo agente;
-   - **revogada:** existe, mas está marcada como revogada;
+   - **verificada:** por id, o trecho foi recuperado pelo agente e está vigente; em texto livre,
+     citando só a norma ("Lei 8.078/90"), a norma existe no acervo e está em vigor; citando um
+     artigo, súmula ou tema, o trecho existe, está vigente e também foi recuperado pelo agente;
+   - **revogada:** por id, o trecho foi recuperado e está marcado como revogado; em texto livre,
+     a norma citada (sem artigo) está revogada, ou o artigo citado existe e está revogado;
    - **fora do acervo:** a norma não está indexada (por exemplo, uma onda ainda não carregada);
-   - **não fundamentada:** o id não foi recuperado, ou a citação não existe em norma indexada.
+   - **não fundamentada:** o id não foi recuperado pelo agente, o artigo citado não existe na
+     norma indexada, ou existe e está vigente mas o agente não o recuperou.
 4. A resposta traz um resumo por extenso (ex.: "12 citações · 11 verificadas · 1 revogada"), e
    cada selo aparece com um ícone e o nome do selo.
 
@@ -238,9 +249,9 @@ Pendências que dependem do autor (rodadas longas, pagas ou que exigem julgament
 
 ### Verificação da v1
 
-Última verificação final (todas sem chamar a API paga): backend com ruff, pyright e 327 testes
-de pytest passando (unitários e de integração com Postgres real, nenhum ignorado); web com
-lint, 32 testes do Vitest e build; `docker compose up --build` mais o smoke Playwright (1 teste)
+Última verificação final (todas sem chamar a API paga): backend com ruff, pyright e 343 testes
+de pytest passando (unitários e de integração com Postgres 18 real, nenhum ignorado); web com
+lint, 44 testes do Vitest e build; `docker compose up --build` mais o smoke Playwright (2 testes)
 verde, usando o embedder falso e as fixtures pequenas.
 
 ## Decisões e trade-offs
@@ -250,8 +261,8 @@ verde, usando o embedder falso e as fixtures pequenas.
   projeto dentro do orçamento. O Sonnet fica disponível para casos complexos; a avaliação de
   ponta a ponta existe justamente para medir a diferença entre os dois.
 - **Embeddings locais, e5-small como padrão, bge-m3 como alternativa:** `multilingual-e5-small`
-  (384 dimensões) é leve e roda na CPU, com custo zero. `bge-m3` (1024 dimensões) tende a ser
-  melhor, mas é mais pesado; as tabelas de embeddings são separadas por modelo para comparar os
+  (384 dimensões) é leve e roda na CPU, com custo zero. `bge-m3` (1024 dimensões) pode ser
+  melhor (a confirmar na avaliação de recuperação), mas é mais pesado; as tabelas de embeddings são separadas por modelo para comparar os
   dois sem reingerir o texto.
 - **Busca híbrida (vetorial + textual com RRF):** texto jurídico mistura termos exatos (número de
   artigo, nome de instituto) e paráfrases do leigo. A busca textual cobre o primeiro caso, a
