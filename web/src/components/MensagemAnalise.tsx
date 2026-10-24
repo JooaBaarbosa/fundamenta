@@ -101,8 +101,7 @@ export function MensagemAnalise({ analise, markdown, citacoes, aoAbrirFonte }: P
           className="flex flex-col gap-2 rounded-lg border-l-2 border-primary/70 bg-muted/50 py-2.5 pr-3 pl-3.5"
         >
           <h4 className="font-serif text-[0.98rem] leading-snug font-semibold text-primary">
-            <span>Questão {n + 1}</span> <span aria-hidden="true">—</span>{' '}
-            <span>{q.questao}</span>
+            <span>Questão {n + 1}:</span> <TextoComSelos texto={q.questao} {...selos} />
           </h4>
           <div className="flex flex-col gap-1">
             <h5 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">

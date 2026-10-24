@@ -119,7 +119,7 @@ export function MensagemTexto({ texto, citacoes, aoAbrirFonte, emAndamento = fal
   const cursor = emAndamento && (
     <span
       aria-hidden="true"
-      className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 animate-pulse rounded-sm bg-primary/60"
+      className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 rounded-sm motion-safe:animate-pulse bg-primary/60"
     />
   )
   const selos = { citacoes, aoAbrirFonte }

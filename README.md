@@ -73,7 +73,8 @@ Ainda não foi gravado: ver a lista de pendências em "Resultados".
    - **revogada:** existe, mas está marcada como revogada;
    - **fora do acervo:** a norma não está indexada (por exemplo, uma onda ainda não carregada);
    - **não fundamentada:** o id não foi recuperado, ou a citação não existe em norma indexada.
-4. A resposta traz um resumo (ex.: "12 citações, 11 verificadas, 1 revogada").
+4. A resposta traz um resumo por extenso (ex.: "12 citações · 11 verificadas · 1 revogada"), e
+   cada selo aparece com um ícone e o nome do selo.
 
 Limitação assumida: o verificador confere existência e vigência, não se o trecho sustenta a
 afirmação. Essa checagem semântica só existe na avaliação offline (juiz LLM em amostra).

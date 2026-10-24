@@ -1,7 +1,7 @@
 /** Valor em dólar no formato brasileiro; valores abaixo de 1 centavo ganham 4 casas. */
 export function formatarUsd(valor: string | number): string {
   const n = Number(valor)
-  if (!Number.isFinite(n)) return '—'
+  if (!Number.isFinite(n)) return 'n/d'
   const casas = n > 0 && n < 0.01 ? 4 : 2
   return n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
 }

@@ -10,12 +10,14 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 
+import { useEu } from '@/api/auth'
 import { ErroApi } from '@/api/cliente'
 import { chaves, useMensagens } from '@/api/mesa'
 import type { Analise, Caso, CitacaoVerificada, Mensagem, ModoMensagem, TrechoRecuperado } from '@/api/tipos'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { ehCasoDemo } from '@/lib/demo'
 import { formatarMilhar, formatarUsd, nomeModelo } from '@/lib/formato'
 import { enviarMensagem } from '@/lib/sse'
 import { aplicarEvento, falharTurno, novoTurno, type Turno } from '@/lib/turno'
@@ -23,6 +25,7 @@ import { cn } from '@/lib/utils'
 
 import { MensagemAnalise } from './MensagemAnalise'
 import { MensagemTexto } from './MensagemTexto'
+import { SeloDemo } from './SeloDemo'
 
 interface Props {
   caso: Caso
@@ -34,6 +37,10 @@ interface Props {
 const LIMITE = 20_000
 const INTERROMPIDA = 'A resposta foi interrompida antes de terminar. Tente novamente.'
 const MODELO = { padrao: 'claude-haiku-5-5', aprofundado: 'claude-sonnet-5-5' }
+
+function movimentoReduzido(): boolean {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+}
 
 function BalaoUsuario({ texto, modo }: { texto: string; modo: string }) {
   return (
@@ -64,7 +71,7 @@ function LinhasStatus({ linhas, ativo }: { linhas: string[]; ativo: boolean }) {
           <li key={i} className="flex items-center gap-1.5">
             <Icone
               aria-hidden="true"
-              className={cn('size-3.5 shrink-0', ativo && i === linhas.length - 1 && 'animate-spin')}
+              className={cn('size-3.5 shrink-0', ativo && i === linhas.length - 1 && 'motion-safe:animate-spin')}
             />
             <span>{l}</span>
           </li>
@@ -100,8 +107,8 @@ function RespostaAssistente({ r, aoAbrirFonte }: { r: Resposta; aoAbrirFonte: (i
           <span className="text-xs text-muted-foreground">
             {r.modo === 'caso' ? 'Pesquisando o acervo e redigindo a análise…' : 'Pesquisando o acervo…'}
           </span>
-          <div className="h-2.5 w-3/4 animate-pulse rounded bg-muted" />
-          <div className="h-2.5 w-1/2 animate-pulse rounded bg-muted" />
+          <div className="h-2.5 w-3/4 rounded bg-muted motion-safe:animate-pulse" />
+          <div className="h-2.5 w-1/2 rounded bg-muted motion-safe:animate-pulse" />
         </div>
       )}
       {r.analise ? (
@@ -182,12 +189,14 @@ function respostaAoVivo(t: Turno): Resposta {
 
 export function Conversa({ caso, aoAbrirFonte, aoReceberFonte }: Props) {
   const cliente = useQueryClient()
+  const eu = useEu()
   const mensagens = useMensagens(caso.id)
   const [modo, setModo] = useState<ModoMensagem>('pergunta')
   const [aprofundado, setAprofundado] = useState(false)
   const [rascunho, setRascunho] = useState('')
   const [turno, setTurno] = useState<Turno | null>(null)
   const controle = useRef<AbortController | null>(null)
+  const enviando = useRef(false)
   const fim = useRef<HTMLDivElement>(null)
   const idAprofundado = useId()
 
@@ -200,17 +209,20 @@ export function Conversa({ caso, aoAbrirFonte, aoReceberFonte }: Props) {
   const ocupado = turno?.emAndamento ?? false
 
   useEffect(() => {
-    fim.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' })
+    fim.current?.scrollIntoView?.({ block: 'end', behavior: movimentoReduzido() ? 'auto' : 'smooth' })
   }, [historico.length, turnoVisivel])
 
   async function enviar() {
     const texto = rascunho.trim()
-    if (!texto || ocupado) return
+    // `ocupado` só muda no próximo render: o ref barra um segundo Ctrl+Enter imediato
+    if (!texto || ocupado || enviando.current) return
+    enviando.current = true
     const abortar = new AbortController()
     controle.current = abortar
     setRascunho('')
     setTurno(novoTurno(texto, modo, aprofundado))
     let concluiu = false
+    let abortada = false
     try {
       await enviarMensagem(
         caso.id,
@@ -224,15 +236,19 @@ export function Conversa({ caso, aoAbrirFonte, aoReceberFonte }: Props) {
       )
       if (!concluiu) setTurno((t) => (t ? falharTurno(t, INTERROMPIDA) : t))
     } catch (erro) {
-      if (abortar.signal.aborted) return
+      abortada = abortar.signal.aborted
+      if (abortada) return
       const mensagem = erro instanceof ErroApi ? erro.mensagem : INTERROMPIDA
       setTurno((t) => (t ? falharTurno(t, mensagem) : t))
       if (erro instanceof ErroApi && erro.status !== 0) setRascunho((r) => r || texto)
-    }
-    if (concluiu) {
-      void cliente.invalidateQueries({ queryKey: chaves.mensagens(caso.id) })
-      void cliente.invalidateQueries({ queryKey: chaves.uso })
-      void cliente.invalidateQueries({ queryKey: chaves.casos })
+    } finally {
+      enviando.current = false
+      // qualquer fim que não seja o abandono da tela: o servidor pode ter gravado algo e gasto
+      if (!abortada) {
+        void cliente.invalidateQueries({ queryKey: chaves.mensagens(caso.id) })
+        void cliente.invalidateQueries({ queryKey: chaves.uso })
+        void cliente.invalidateQueries({ queryKey: chaves.casos })
+      }
     }
   }
 
@@ -252,8 +268,9 @@ export function Conversa({ caso, aoAbrirFonte, aoReceberFonte }: Props) {
 
   return (
     <section aria-label="Conversa" className="flex h-full min-h-0 flex-col">
-      <header className="flex items-baseline justify-between gap-3 border-b px-6 py-3">
+      <header className="flex items-center gap-3 border-b px-6 py-3">
         <h2 className="truncate font-serif text-lg font-semibold text-primary">{caso.titulo}</h2>
+        {ehCasoDemo(caso, eu.data?.email) && <SeloDemo />}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5" aria-live="off">
@@ -356,7 +373,7 @@ export function Conversa({ caso, aoAbrirFonte, aoReceberFonte }: Props) {
               </span>
               <Button type="submit" size="sm" disabled={ocupado || rascunho.trim() === ''}>
                 {ocupado ? (
-                  <LoaderCircleIcon aria-hidden="true" className="animate-spin" />
+                  <LoaderCircleIcon aria-hidden="true" className="motion-safe:animate-spin" />
                 ) : (
                   <SendHorizontalIcon aria-hidden="true" />
                 )}

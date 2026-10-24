@@ -34,20 +34,20 @@ export function citacaoDoTrecho(
   )
 }
 
-const ICONES: [Selo, string][] = [
-  ['verificada', '✅'],
-  ['revogada', '⚠️'],
-  ['fora_do_acervo', '❓'],
-  ['nao_fundamentada', '❌'],
+const NOMES: [Selo, string, string][] = [
+  ['verificada', 'verificada', 'verificadas'],
+  ['revogada', 'revogada', 'revogadas'],
+  ['fora_do_acervo', 'fora do acervo', 'fora do acervo'],
+  ['nao_fundamentada', 'não fundamentada', 'não fundamentadas'],
 ]
 
-/** Mesmo formato de `RelatorioCitacoes.resumo()` no backend: "2 citações · 1 ✅ · 1 ⚠️". */
+/** Mesmo formato de `RelatorioCitacoes.resumo()` no backend: "2 citações · 1 verificada · 1 revogada". */
 export function resumoCitacoes(citacoes: CitacaoVerificada[]): string {
   const total = citacoes.length
   const partes = [total === 1 ? '1 citação' : `${total} citações`]
-  for (const [selo, icone] of ICONES) {
+  for (const [selo, singular, plural] of NOMES) {
     const n = citacoes.filter((c) => c.selo === selo).length
-    if (n) partes.push(`${n} ${icone}`)
+    if (n) partes.push(`${n} ${n === 1 ? singular : plural}`)
   }
   return partes.join(' · ')
 }

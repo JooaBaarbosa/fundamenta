@@ -19,13 +19,13 @@ ANALISE = {
 
 def test_render():
     md = analise_para_markdown(ANALISE)
-    assert "## Questão 1 — Há estabilidade da gestante?" in md
+    assert "## Questão 1: Há estabilidade da gestante?" in md
     assert "- A gestante tem estabilidade. [T5]" in md
     assert "- Desconhecimento não afasta. [T9] [T10]" in md
     assert "- Prova da gravidez.\n" in md
     secoes = [
         "## Fatos relevantes",
-        "## Questão 1 — ",
+        "## Questão 1: ",
         "## Teses possíveis",
         "## Riscos e contrapontos",
         "## Informações faltantes",

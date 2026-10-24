@@ -193,7 +193,7 @@ def test_pergunta_fluxo_completo(ana: TestClient, caso_id: int, fabrica: session
             "origem": "id",
         }
     ]
-    assert citacoes["resumo"] == "1 citação · 1 ✅"
+    assert citacoes["resumo"] == "1 citação · 1 verificada"
 
     done = eventos[-1][1]
     assert set(done) == {"mensagem_id", "tokens_entrada", "tokens_saida", "custo_usd"}

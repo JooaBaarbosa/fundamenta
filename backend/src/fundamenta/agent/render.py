@@ -51,7 +51,7 @@ def textos_da_resposta(modo: str, texto: str | None, analise: dict | None) -> li
 def analise_para_markdown(analise: dict) -> str:
     linhas = _secao("Fatos relevantes", _lista(analise["fatos_relevantes"]))
     for n, questao in enumerate(analise["questoes_juridicas"], start=1):
-        linhas += [f"## Questão {n} — {questao['questao']}", ""]
+        linhas += [f"## Questão {n}: {questao['questao']}", ""]
         linhas += _secao("Fundamentos", _citados(questao["fundamentos"], "afirmacao"), 3)
         linhas += _secao("Jurisprudência", _citados(questao["jurisprudencia"], "tese"), 3)
     linhas += _secao("Teses possíveis", _lista(analise["teses_possiveis"]))

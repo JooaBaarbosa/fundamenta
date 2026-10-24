@@ -21,6 +21,9 @@ from fundamenta.retrieval.busca import Acervo
 
 EMAIL_DEMO = "demo@fundamenta.local"
 SENHA_DEMO = "demo-fundamenta"
+TITULO_DEMO = "Demonstração: gestante em contrato de experiência"
+# títulos que o caso demo já teve; um caso assim é renomeado em vez de duplicado
+TITULOS_DEMO_ANTIGOS = ("Gestante \u2014 contrato de experiência",)
 
 
 class ErroSeed(Exception):
@@ -60,7 +63,11 @@ def _converter_citacoes(analise: dict, acervo: Acervo) -> tuple[dict, list[int]]
 
 
 def semear(sessao: Session, acervo: Acervo) -> None:
-    """Cria o usuário e o caso demo (idempotente: um caso demo já existente é mantido)."""
+    """Cria o usuário e o caso demo.
+
+    Idempotente pelo usuário demo: um caso demo já existente é mantido, e um com título de
+    versão anterior é renomeado em vez de duplicado.
+    """
     demo = _carregar_demo()
     analise, ids = _converter_citacoes(demo["analise"], acervo)  # antes de gravar qualquer coisa
 
@@ -69,10 +76,16 @@ def semear(sessao: Session, acervo: Acervo) -> None:
         usuario = Usuario(email=EMAIL_DEMO, senha_hash=hash_senha(SENHA_DEMO))
         sessao.add(usuario)
         sessao.flush()
-    existe = sessao.scalar(
-        select(Caso.id).where(Caso.usuario_id == usuario.id, Caso.titulo == demo["titulo"])
-    )
-    if existe is not None:
+    existente = sessao.scalars(
+        select(Caso)
+        .where(
+            Caso.usuario_id == usuario.id,
+            Caso.titulo.in_([demo["titulo"], *TITULOS_DEMO_ANTIGOS]),
+        )
+        .order_by(Caso.id)
+    ).first()
+    if existente is not None:
+        existente.titulo = demo["titulo"]
         sessao.commit()
         return
 

@@ -13,11 +13,12 @@ from fundamenta.rotulos import chave_artigo
 Selo = Literal["verificada", "revogada", "fora_do_acervo", "nao_fundamentada"]
 Origem = Literal["id", "texto"]
 
-_ICONES: tuple[tuple[Selo, str], ...] = (
-    ("verificada", "✅"),
-    ("revogada", "⚠️"),
-    ("fora_do_acervo", "❓"),
-    ("nao_fundamentada", "❌"),
+# selo, nome no singular e no plural (para o resumo por extenso)
+_NOMES: tuple[tuple[Selo, str, str], ...] = (
+    ("verificada", "verificada", "verificadas"),
+    ("revogada", "revogada", "revogadas"),
+    ("fora_do_acervo", "fora do acervo", "fora do acervo"),
+    ("nao_fundamentada", "não fundamentada", "não fundamentadas"),
 )
 _ID = re.compile(r"\[T(\d+)\]|\"T(\d+)\"")
 
@@ -48,13 +49,16 @@ class RelatorioCitacoes:
 
     @property
     def contagem(self) -> dict[Selo, int]:
-        return {selo: sum(c.selo == selo for c in self.citacoes) for selo, _ in _ICONES}
+        return {selo: sum(c.selo == selo for c in self.citacoes) for selo, _, _ in _NOMES}
 
     def resumo(self) -> str:
+        """Ex.: "2 citações · 1 verificada · 1 revogada" (só os selos presentes)."""
         total = len(self.citacoes)
         partes = [f"{total} citação" if total == 1 else f"{total} citações"]
         contagem = self.contagem
-        partes += [f"{contagem[selo]} {icone}" for selo, icone in _ICONES if contagem[selo]]
+        for selo, singular, plural in _NOMES:
+            if n := contagem[selo]:
+                partes.append(f"{n} {singular if n == 1 else plural}")
         return " · ".join(partes)
 
 
