@@ -1,6 +1,7 @@
 """Comando `fundamenta-eval`: avaliações do Fundamenta."""
 
 import argparse
+import sys
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
@@ -113,6 +114,11 @@ def _ponta_a_ponta(args: argparse.Namespace) -> None:
 def _escrever_relatorio_e2e(
     args: argparse.Namespace, itens: list[ponta_a_ponta.Item], rel: ponta_a_ponta.RelatorioE2E
 ) -> None:
+    if not rel.itens:
+        # falhou antes de medir qualquer item: não há o que relatar, e um relatório vazio
+        # sobrescreveria o de uma rodada anterior do mesmo dia
+        print("Nenhum item foi avaliado; nenhum relatório gravado.", file=sys.stderr)
+        return
     hoje = date.today().isoformat()
     aviso = (
         "\n> **Relatório parcial**: a avaliação não terminou (orçamento esgotado, erro em "

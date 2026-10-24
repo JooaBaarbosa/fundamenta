@@ -1,5 +1,6 @@
 """Fixtures de banco: Postgres+pgvector via testcontainers, migrado com Alembic."""
 
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -32,7 +33,10 @@ def pg_url() -> Iterator[str]:
         container = PostgresContainer("pgvector/pgvector:0.8.7-pg18", driver="psycopg")
         container.start()
     except Exception as erro:
-        pytest.skip(f"Docker indisponível para testes de integração: {erro}")
+        motivo = f"Docker indisponível para testes de integração: {erro}"
+        if os.environ.get("CI"):
+            pytest.fail(motivo)  # no CI, pular esconderia a falta de cobertura
+        pytest.skip(motivo)
     try:
         url = container.get_connection_url()
         command.upgrade(_config_alembic(url), "head")

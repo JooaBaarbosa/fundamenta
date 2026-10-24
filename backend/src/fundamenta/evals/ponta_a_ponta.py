@@ -76,8 +76,8 @@ class ResultadoItem:
 class RelatorioE2E:
     itens: list[ResultadoItem] = field(default_factory=list)
     n_planejados: int = 0
-    pct_verificadas: float = 0.0
-    pct_esperadas_presentes: float = 0.0
+    pct_verificadas: float | None = None  # None: nenhuma citação emitida
+    pct_esperadas_presentes: float | None = None  # None: sem itens com citações esperadas
     recusa_correta_fora: float | None = None  # None: sem itens fora do acervo
     recusa_indevida_no_acervo: float | None = None  # None: sem itens no acervo
     pct_sustentadas: float | None = None  # None: sem juiz ou sem pares
@@ -370,8 +370,8 @@ def formatar_tabela(rel: RelatorioE2E) -> str:
             "| Métrica | Valor |",
             "|---|---|",
             f"| Itens respondidos | {rel.n_respondidos}/{rel.n_planejados} |",
-            f"| Citações verificadas | {rel.pct_verificadas:.1%} |",
-            f"| Citações esperadas presentes | {rel.pct_esperadas_presentes:.1%} |",
+            f"| Citações verificadas | {_pct(rel.pct_verificadas)} |",
+            f"| Citações esperadas presentes | {_pct(rel.pct_esperadas_presentes)} |",
             f"| Recusa correta fora do acervo | {_pct(rel.recusa_correta_fora)} |",
             "| Recusa indevida no acervo (menor é melhor) | "
             f"{_pct(rel.recusa_indevida_no_acervo)} |",
