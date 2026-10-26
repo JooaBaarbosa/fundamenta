@@ -1,0 +1,16 @@
+.git
+.github
+.claude
+.superpowers
+_fontes
+docs
+.env
+**/.env
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+backend/tests
+web/dist
+e2e

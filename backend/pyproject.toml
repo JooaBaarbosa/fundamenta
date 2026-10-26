@@ -1,0 +1,70 @@
+[project]
+name = "fundamenta"
+version = "0.1.0"
+description = "Fundamenta: assistente de IA local para advogados brasileiros"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "sqlalchemy>=2",
+    "psycopg[binary]",
+    "pgvector",
+    "alembic",
+    "pydantic-settings",
+    "pyyaml",
+    "argon2-cffi",
+    "pyjwt",
+    "anthropic",
+    "sentence-transformers",
+    "torch",
+    "tqdm",
+    "email-validator>=2.3.0",
+]
+
+[project.scripts]
+fundamenta-ingest = "fundamenta.ingest.cli:main"
+fundamenta-seed = "fundamenta.seed:main"
+fundamenta-eval = "fundamenta.evals.cli:main"
+
+[build-system]
+requires = ["uv_build==0.13.5"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "testcontainers[postgres]",
+    "httpx",
+    "ruff",
+    "pyright",
+    "pytest-timeout==2.4.0",
+]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends"]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+include = ["src", "tests"]
+pythonVersion = "3.14"
+extraPaths = ["tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+timeout = 300
+markers = ["integration: testes que exigem Docker (Postgres via testcontainers)"]

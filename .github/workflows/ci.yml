@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.3.2
+        with:
+          version: "0.13.5"
+          python-version: "3.14.9"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pyright
+      - run: uv run pytest
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "26.12.1"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --run
+      - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "26.12.1"
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Configurar .env do smoke (embedder fake, segredo aleatório, sem ANTHROPIC_API_KEY)
+        run: >
+          sed -e 's/^EMBEDDING_MODEL=.*/EMBEDDING_MODEL=fake/'
+          -e "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/"
+          .env.example > .env
+      - name: Subir o ambiente
+        run: docker compose up -d --build --wait
+      - name: Ingerir as fixtures do acervo
+        run: >
+          docker compose run --rm
+          -v ./backend/tests/fixtures/acervo:/acervo:ro
+          app fundamenta-ingest --onda 1 --fonte /acervo --modelo fake --sem-checkout
+      - name: Criar usuário e caso demo
+        run: docker compose run --rm app fundamenta-seed
+      - name: Instalar Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Rodar o smoke
+        working-directory: e2e
+        run: npx playwright test
+      - name: Logs do app em caso de falha
+        if: failure()
+        run: docker compose logs app
+      - name: Derrubar o ambiente
+        if: always()
+        run: docker compose down -v

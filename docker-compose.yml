@@ -1,0 +1,44 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_USER: fundamenta
+      POSTGRES_PASSWORD: fundamenta
+      POSTGRES_DB: fundamenta
+    # Só nesta máquina: as credenciais acima são conhecidas, nada fica exposto na rede local.
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Postgres 18 guarda os dados em /var/lib/postgresql/18/docker (PGDATA da imagem).
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fundamenta -d fundamenta"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://fundamenta:fundamenta@db:5432/fundamenta
+    ports:
+      - "127.0.0.1:8000:8000"
+    # Só fica saudável quando o uvicorn atende, ou seja, depois do `alembic upgrade head`.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    volumes:
+      - hf-cache:/hf-cache
+      # Acervo (clone de ctresb/leis) somente leitura, se existir ao lado do projeto.
+      - ../_fontes/leis:/acervo:ro
+
+volumes:
+  pgdata:
+  hf-cache:
