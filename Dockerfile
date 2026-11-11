@@ -6,8 +6,8 @@ RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM python:3.14.9-slim AS app
-COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /usr/local/bin/uv
+FROM python:3.14.10-slim-trixie AS app
+COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never PYTHONUNBUFFERED=1 \
     HF_HOME=/hf-cache PATH="/app/backend/.venv/bin:$PATH"
 RUN useradd --create-home --uid 1000 app \
