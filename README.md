@@ -92,24 +92,42 @@ afirmação. Essa checagem semântica só existe na avaliação offline (juiz LL
 
 ## Como rodar
 
-### Pré-requisitos
+### 0. Preparar a máquina (uma vez só)
 
-- Docker com Docker Compose.
-- Git (para clonar o acervo) e [uv](https://docs.astral.sh/uv/) (para a ingestão no host).
+- Docker Desktop instalado e **aberto**. Confira com `docker info`: ele precisa mostrar a versão do
+  servidor. Se aparecer `failed to connect to the docker API`, o Docker Desktop está fechado.
 - Opcional: uma chave da API da Anthropic. Sem ela o app sobe, mas o envio de mensagens
   fica desabilitado; o caso demo (já analisado) continua navegável.
+- Só para a ingestão do acervo real no host (passo 5B): Git e [uv](https://docs.astral.sh/uv/).
 
 A imagem Docker do app tem cerca de 3,9 GB (medido), porque usa o `torch` em versão só CPU para
 os embeddings locais. O primeiro `build` baixa bastante coisa.
 
-### 1. Configurar o `.env`
+### 1. Clonar ou atualizar
+
+```bash
+git clone https://github.com/JooaBaarbosa/fundamenta.git && cd fundamenta
+```
+
+Se já tem o clone, rode `git status -sb`. Se aparecer `[behind N]`, atualize com
+`git pull --ff-only`. Um clone desatualizado pode nem ter o `Dockerfile`, e aí não há o que buildar.
+
+### 2. Liberar as portas 8000 e 5432
+
+O app usa 8000 e o banco usa 5432. Rode `docker ps`: se outro projeto estiver em alguma delas,
+pare-o com `docker compose down` na pasta dele. Sem isso, a subida falha com
+`port is already allocated`.
+
+### 3. Configurar o `.env`
+
+Sem o arquivo `.env`, o `docker compose` nem começa (`env file ... not found`).
 
 ```bash
 cp .env.example .env
 ```
 
 Troque `JWT_SECRET` por um segredo aleatório com 32 caracteres ou mais; o app recusa subir com
-o valor de exemplo ou com um segredo curto. Para gerar um:
+o valor de exemplo ou com um segredo curto (o container sai com código 1). Para gerar um:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(48))"
@@ -119,32 +137,53 @@ Se tiver, descomente `ANTHROPIC_API_KEY`. O `docker compose` já aponta `DATABAS
 para o serviço `db`. O banco (porta 5432) e o app (porta 8000) só ficam acessíveis nesta máquina
 (`127.0.0.1`), não na rede local, porque as credenciais do banco são as do exemplo.
 
-### 2. Clonar o acervo
+Para a demonstração rápida (passo 5A), coloque também `EMBEDDING_MODEL=fake`.
 
-O acervo (`ctresb/leis`) fica fora do repositório, ao lado do projeto, em `../_fontes/leis`:
-
-```bash
-git clone --filter=blob:none --no-checkout https://github.com/ctresb/leis ../_fontes/leis
-```
-
-### 3. Subir o app
+### 4. Build e subida
 
 ```bash
 docker compose up -d --build --wait
 ```
 
-O app sobe em <http://localhost:8000>; as migrações são aplicadas na partida.
+- O comando só termina quando o app está saudável. Confira com `docker compose ps`: `healthy`.
+- O app sobe em <http://localhost:8000>; as migrações são aplicadas na partida.
+- Erro de download durante o build é falha de rede: rode o mesmo comando de novo.
+- Se o app parar, veja o motivo com `docker compose logs app --tail 20`. Quase sempre é o `JWT_SECRET`.
 
 Quem já rodava uma versão anterior (Postgres 17) precisa recriar o volume do banco, porque o
 Postgres 18 usa outro formato de dados e outro caminho dentro do volume. Isso apaga usuários,
-casos e o acervo ingerido, que precisa ser ingerido de novo (passo 4):
+casos e o acervo ingerido, que precisa ser ingerido de novo (passo 5):
 
 ```bash
 docker compose down -v
 docker compose up -d --build --wait
 ```
 
-### 4. Ingerir o acervo
+### 5. Carregar os dados
+
+A ingestão vem **antes** do seed (passo 6): o seed recusa criar o caso demo se as normas citadas
+não estiverem no banco (`Citação ... do caso demo não está no acervo; rode fundamenta-ingest antes`).
+
+#### 5A. Demonstração rápida (fixtures do repositório, sem acervo e sem chave)
+
+Com `EMBEDDING_MODEL=fake` no `.env` (passo 3):
+
+```bash
+docker compose run --rm -v ./backend/tests/fixtures/acervo:/acervo:ro app fundamenta-ingest --onda 1 --fonte /acervo --modelo fake --sem-checkout
+```
+
+Leva segundos e imprime o resumo (11 normas, 40 trechos).
+
+No Windows com Git Bash, o caminho `/acervo` pode ser convertido em caminho do Windows (a
+ingestão fica vazia); prefixe o comando com `MSYS_NO_PATHCONV=1`. No PowerShell não é preciso.
+
+#### 5B. Acervo real
+
+O acervo (`ctresb/leis`) fica fora do repositório, ao lado do projeto, em `../_fontes/leis`:
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/ctresb/leis ../_fontes/leis
+```
 
 A ingestão faz o sparse checkout das pastas da onda 1 dentro do clone, então ela precisa de
 um clone gravável. O caminho mais simples é rodá-la no host (o banco está exposto em
@@ -170,31 +209,37 @@ docker compose run --rm app fundamenta-ingest --onda 1 --fonte /acervo --sem-che
 
 No fim, o comando imprime o resumo da carga (normas, trechos, revogados, falhas e tempo).
 
-### 5. Criar o usuário e o caso demo
+### 6. Criar o usuário e o caso demo
 
 ```bash
 docker compose run --rm app fundamenta-seed
 ```
 
-### 6. Entrar
+Deve terminar com `Caso demo pronto.`
+
+### 7. Conferir e entrar
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8000/   # 200
+```
 
 Acesse <http://localhost:8000> e entre com `demo@fundamenta.local` / `demo-fundamenta`
 (usuário de demonstração).
 
-### Smoke E2E (sem chave de API, embedder falso)
-
-Com `EMBEDDING_MODEL=fake` no `.env`, usando só as fixtures pequenas do repositório:
+### 8. Desligar
 
 ```bash
-docker compose up -d --build --wait
-docker compose run --rm -v ./backend/tests/fixtures/acervo:/acervo:ro app \
-  fundamenta-ingest --onda 1 --fonte /acervo --modelo fake --sem-checkout
-docker compose run --rm app fundamenta-seed
-cd e2e && npm ci && npx playwright install chromium && npx playwright test
+docker compose down        # os dados ficam nos volumes
+docker compose down -v     # apaga também o banco (usuários, casos e acervo ingerido)
 ```
 
-No Windows com Git Bash, o caminho `/acervo` pode ser convertido em caminho do Windows (a ingestão fica vazia); prefixe o
-comando com `MSYS_NO_PATHCONV=1`.
+### Smoke E2E (sem chave de API, embedder falso)
+
+Depois dos passos 1 a 6 no caminho 5A:
+
+```bash
+cd e2e && npm ci && npx playwright install chromium && npx playwright test
+```
 
 ## Avaliações
 
