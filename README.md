@@ -356,6 +356,9 @@ verde, usando o embedder falso e as fixtures pequenas.
 
 ## Créditos e licença
 
+O código deste projeto é distribuído sob a licença MIT; veja [`LICENSE`](LICENSE).
+
+
 O acervo de legislação e jurisprudência vem do repositório
 [`ctresb/leis`](https://github.com/ctresb/leis), licença MIT, Copyright (c) 2026 João Davi.
 Ele não é copiado para este repositório, exceto trechos pequenos usados como fixtures de teste
